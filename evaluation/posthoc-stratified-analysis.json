@@ -1,0 +1,610 @@
+{
+  "schema_version": "1.0",
+  "kind": "posthoc_stratified_analysis",
+  "status": "post_hoc_descriptive_not_confirmatory",
+  "corpus_sha256": "36f21c904440acd7dc0e25911d41e5a78c9a81a3734a9d0b517b7b2e4391be18",
+  "cluster_unit": "prompt_id",
+  "pattern_shortcut_evidence": "pattern.json artifact in a non-direct generation case",
+  "models": {
+    "ministral_8b": {
+      "provider": "openrouter",
+      "model": "mistralai/ministral-8b-2512",
+      "pipeline_sha256": "a5fc3038a94ea8860b80363e3f3e4d190b4bec339312d74d01f5af5d0a7bb8ff",
+      "protocol_sha256": "63007db539f8dbb1c6bf735449b1af39f7e2e544e933ef114ba4e675665eccdd",
+      "arms": {
+        "direct": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 0,
+            "pattern_match_successes": 0,
+            "metrics": {
+              "executable": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "semantic": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "behavior": {
+                "successes": 0,
+                "rate": 0.0
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 2,
+            "pattern_match_successes": 2,
+            "metrics": {
+              "executable": {
+                "successes": 2,
+                "rate": 0.06060606060606061
+              },
+              "semantic": {
+                "successes": 2,
+                "rate": 0.06060606060606061
+              },
+              "behavior": {
+                "successes": 2,
+                "rate": 0.06060606060606061
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 0,
+            "pattern_match_successes": 0,
+            "metrics": {
+              "executable": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "semantic": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "behavior": {
+                "successes": 0,
+                "rate": 0.0
+              }
+            }
+          }
+        },
+        "typed_no_repair": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 21,
+            "pattern_match_evaluated": 22,
+            "pattern_match_successes": 18,
+            "metrics": {
+              "executable": {
+                "successes": 22,
+                "rate": 0.9166666666666666
+              },
+              "semantic": {
+                "successes": 18,
+                "rate": 0.75
+              },
+              "behavior": {
+                "successes": 18,
+                "rate": 0.75
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 33,
+            "pattern_match_successes": 33,
+            "metrics": {
+              "executable": {
+                "successes": 33,
+                "rate": 1.0
+              },
+              "semantic": {
+                "successes": 33,
+                "rate": 1.0
+              },
+              "behavior": {
+                "successes": 33,
+                "rate": 1.0
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 14,
+            "pattern_match_successes": 14,
+            "metrics": {
+              "executable": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "semantic": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "behavior": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              }
+            }
+          }
+        },
+        "full": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 21,
+            "pattern_match_evaluated": 23,
+            "pattern_match_successes": 18,
+            "metrics": {
+              "executable": {
+                "successes": 23,
+                "rate": 0.9583333333333334
+              },
+              "semantic": {
+                "successes": 18,
+                "rate": 0.75
+              },
+              "behavior": {
+                "successes": 18,
+                "rate": 0.75
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 33,
+            "pattern_match_successes": 33,
+            "metrics": {
+              "executable": {
+                "successes": 33,
+                "rate": 1.0
+              },
+              "semantic": {
+                "successes": 33,
+                "rate": 1.0
+              },
+              "behavior": {
+                "successes": 33,
+                "rate": 1.0
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 14,
+            "pattern_match_successes": 14,
+            "metrics": {
+              "executable": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "semantic": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "behavior": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              }
+            }
+          }
+        }
+      }
+    },
+    "qwen3_8b": {
+      "provider": "local",
+      "model": "small",
+      "pipeline_sha256": "cfc09986bc008ec74628ff54efeff4a1bcc319611601c52962f8e0fcd77c844e",
+      "protocol_sha256": "8a479929a7aa026261d795ad350d241ffe00039a12d672dd5661f1944dc0ebbc",
+      "arms": {
+        "direct": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 1,
+            "pattern_match_successes": 0,
+            "metrics": {
+              "executable": {
+                "successes": 1,
+                "rate": 0.041666666666666664
+              },
+              "semantic": {
+                "successes": 1,
+                "rate": 0.041666666666666664
+              },
+              "behavior": {
+                "successes": 1,
+                "rate": 0.041666666666666664
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 1,
+            "pattern_match_successes": 1,
+            "metrics": {
+              "executable": {
+                "successes": 1,
+                "rate": 0.030303030303030304
+              },
+              "semantic": {
+                "successes": 1,
+                "rate": 0.030303030303030304
+              },
+              "behavior": {
+                "successes": 1,
+                "rate": 0.030303030303030304
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 0,
+            "pattern_match_successes": 0,
+            "metrics": {
+              "executable": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "semantic": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "behavior": {
+                "successes": 0,
+                "rate": 0.0
+              }
+            }
+          }
+        },
+        "typed_no_repair": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 21,
+            "pattern_match_evaluated": 21,
+            "pattern_match_successes": 18,
+            "metrics": {
+              "executable": {
+                "successes": 21,
+                "rate": 0.875
+              },
+              "semantic": {
+                "successes": 18,
+                "rate": 0.75
+              },
+              "behavior": {
+                "successes": 18,
+                "rate": 0.75
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 23,
+            "pattern_match_successes": 23,
+            "metrics": {
+              "executable": {
+                "successes": 23,
+                "rate": 0.696969696969697
+              },
+              "semantic": {
+                "successes": 23,
+                "rate": 0.696969696969697
+              },
+              "behavior": {
+                "successes": 22,
+                "rate": 0.6666666666666666
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 9,
+            "pattern_match_successes": 9,
+            "metrics": {
+              "executable": {
+                "successes": 9,
+                "rate": 0.6
+              },
+              "semantic": {
+                "successes": 9,
+                "rate": 0.6
+              },
+              "behavior": {
+                "successes": 9,
+                "rate": 0.6
+              }
+            }
+          }
+        },
+        "full": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 21,
+            "pattern_match_evaluated": 23,
+            "pattern_match_successes": 18,
+            "metrics": {
+              "executable": {
+                "successes": 23,
+                "rate": 0.9583333333333334
+              },
+              "semantic": {
+                "successes": 18,
+                "rate": 0.75
+              },
+              "behavior": {
+                "successes": 18,
+                "rate": 0.75
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 31,
+            "pattern_match_successes": 31,
+            "metrics": {
+              "executable": {
+                "successes": 31,
+                "rate": 0.9393939393939394
+              },
+              "semantic": {
+                "successes": 31,
+                "rate": 0.9393939393939394
+              },
+              "behavior": {
+                "successes": 30,
+                "rate": 0.9090909090909091
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 14,
+            "pattern_match_successes": 14,
+            "metrics": {
+              "executable": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "semantic": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "behavior": {
+                "successes": 13,
+                "rate": 0.8666666666666667
+              }
+            }
+          }
+        }
+      }
+    },
+    "qwen3_30b_a3b": {
+      "provider": "local",
+      "model": "large",
+      "pipeline_sha256": "cfc09986bc008ec74628ff54efeff4a1bcc319611601c52962f8e0fcd77c844e",
+      "protocol_sha256": "8a479929a7aa026261d795ad350d241ffe00039a12d672dd5661f1944dc0ebbc",
+      "arms": {
+        "direct": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 0,
+            "pattern_match_successes": 0,
+            "metrics": {
+              "executable": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "semantic": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "behavior": {
+                "successes": 0,
+                "rate": 0.0
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 1,
+            "pattern_match_successes": 1,
+            "metrics": {
+              "executable": {
+                "successes": 1,
+                "rate": 0.030303030303030304
+              },
+              "semantic": {
+                "successes": 1,
+                "rate": 0.030303030303030304
+              },
+              "behavior": {
+                "successes": 1,
+                "rate": 0.030303030303030304
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 0,
+            "pattern_match_successes": 0,
+            "metrics": {
+              "executable": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "semantic": {
+                "successes": 0,
+                "rate": 0.0
+              },
+              "behavior": {
+                "successes": 0,
+                "rate": 0.0
+              }
+            }
+          }
+        },
+        "typed_no_repair": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 21,
+            "pattern_match_evaluated": 23,
+            "pattern_match_successes": 18,
+            "metrics": {
+              "executable": {
+                "successes": 23,
+                "rate": 0.9583333333333334
+              },
+              "semantic": {
+                "successes": 18,
+                "rate": 0.75
+              },
+              "behavior": {
+                "successes": 18,
+                "rate": 0.75
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 24,
+            "pattern_match_successes": 24,
+            "metrics": {
+              "executable": {
+                "successes": 24,
+                "rate": 0.7272727272727273
+              },
+              "semantic": {
+                "successes": 24,
+                "rate": 0.7272727272727273
+              },
+              "behavior": {
+                "successes": 24,
+                "rate": 0.7272727272727273
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 9,
+            "pattern_match_successes": 9,
+            "metrics": {
+              "executable": {
+                "successes": 9,
+                "rate": 0.6
+              },
+              "semantic": {
+                "successes": 9,
+                "rate": 0.6
+              },
+              "behavior": {
+                "successes": 8,
+                "rate": 0.5333333333333333
+              }
+            }
+          }
+        },
+        "full": {
+          "archetype": {
+            "cases": 24,
+            "pattern_shortcut_cases": 21,
+            "pattern_match_evaluated": 24,
+            "pattern_match_successes": 18,
+            "metrics": {
+              "executable": {
+                "successes": 24,
+                "rate": 1.0
+              },
+              "semantic": {
+                "successes": 18,
+                "rate": 0.75
+              },
+              "behavior": {
+                "successes": 18,
+                "rate": 0.75
+              }
+            }
+          },
+          "explicit_ode": {
+            "cases": 33,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 33,
+            "pattern_match_successes": 33,
+            "metrics": {
+              "executable": {
+                "successes": 33,
+                "rate": 1.0
+              },
+              "semantic": {
+                "successes": 33,
+                "rate": 1.0
+              },
+              "behavior": {
+                "successes": 33,
+                "rate": 1.0
+              }
+            }
+          },
+          "other_components": {
+            "cases": 15,
+            "pattern_shortcut_cases": 0,
+            "pattern_match_evaluated": 14,
+            "pattern_match_successes": 14,
+            "metrics": {
+              "executable": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "semantic": {
+                "successes": 14,
+                "rate": 0.9333333333333333
+              },
+              "behavior": {
+                "successes": 13,
+                "rate": 0.8666666666666667
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "stratification": {
+    "path": "../evaluation/posthoc-strata-v1.json",
+    "sha256": "af1bbf440c6c50d83fe077d5948f324897d7d024fedc2fc80a7c207d341c01e5"
+  },
+  "source_reports": {
+    "ministral_8b": {
+      "path": "out/openrouter-ministral8b-ablation-v2.json",
+      "sha256": "279a539d82f66f11fc54409d9b81af129a3584926f5b9c281eb63fa419859c1d"
+    },
+    "qwen3_8b": {
+      "path": "out/local-qwen3-8b-q4km-ablation.json",
+      "sha256": "c81f2e68705024f5a404b250abfcdc9d49e9cefb1cca15c7dc7273f780fab972"
+    },
+    "qwen3_30b_a3b": {
+      "path": "out/local-qwen3-30b-a3b-q4km-ablation.json",
+      "sha256": "69ff207ddf01638e1a7d33866a1b6f34c36f4be8fbc0cd1d05766c8b580007c9"
+    }
+  }
+}

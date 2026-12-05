@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "kind": "reference_protocol_fixture_smoke",
+  "date": "2026-11-15",
+  "status": "passed_framework_check_not_model_quality",
+  "provider": "fixture",
+  "network_llm_calls": false,
+  "gpu_used": false,
+  "human_evaluation_required": false,
+  "corpus": {
+    "path": "generation_core/pipeline/reference_evaluation_prompts.json",
+    "sha256": "14cf62097094fe2901c76c39239bba162ea9d0fc8ec76f7c2a4490e8e6d2a1af",
+    "positive_reference_tasks": 7,
+    "negative_controls": 1,
+    "positive_reference_self_checks_passed": 7
+  },
+  "protocol": {
+    "path": "generation_core/pipeline/reference_evaluation_protocol.json",
+    "sha256": "f736f486ed6360818551d2f709e8378fc0b767876b9ef6dcb451029f0bee0258",
+    "arms": 6,
+    "paired_comparisons": 10
+  },
+  "run": {
+    "path": "generation_core/out/reference-fixture-ablation.json",
+    "sha256": "74f50e7f1b2d3e608804b29f4bf3827af2bb2a24dbc9298861fa4cf0d1cb6d9b",
+    "cases": 48,
+    "artifact_case_files": 48,
+    "infrastructure_error_cases": 0,
+    "reference_rate_by_arm": {
+      "direct": 0.0,
+      "direct_bounded_repair": 0.0,
+      "typed_no_patterns_no_repair": 0.0,
+      "typed_no_patterns_repair": 0.0,
+      "pattern_only": 0.0,
+      "full_hybrid": 0.0
+    },
+    "protocol_deviations": [
+      {
+        "field": "inference_seed_base",
+        "expected": 2026,
+        "actual": null,
+        "reason": "FixtureLLM has no inference seed; this is not a controlled LLM run"
+      }
+    ]
+  },
+  "interpretation": "The fixture intentionally returns unrelated canned models, so zero reference rates verify rejection and metric wiring, not LLM quality. No confirmatory or comparative model claim is made.",
+  "gitignored_raw_artifacts": true
+}

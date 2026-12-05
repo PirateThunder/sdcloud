@@ -1,0 +1,70 @@
+\section{Related work}
+
+ChatPySD embeds existing SD models into ChatGPT-4 conversations and supports simulation through PySD \cite{hu2025chatpysd}. Liu and Keith generate causal loop diagrams from dynamic hypotheses and compare curated prompting techniques with expert-produced CLDs \cite{liu2025cld}. Akhavan and Jalali provide broader guidance on the use and misuse of generative AI in simulation modeling \cite{akhavan2024generative}. A review by Muthiah et al. maps AI support across SD modelling stages and highlights fragmented evaluation and traceability \cite{muthiah2025mapping}.
+
+The closest approach to our input-output setting is DAVID (Draw A Vensim Initial Draft), a specialized multi-step prompt that uses ChatGPT to create Vensim models from problem descriptions \cite{campuzano2025david}. DAVID extracts variables and equations, constructs a stock-and-flow representation, and produces a Vensim file. Its authors compare behavior with 20 reference models, while emphasizing user validation, sensitivity to input text, non-reproducibility, and limited scalability.
+
+Our work differs in the evaluated mechanism rather than in a claim of automatic superiority. We study typed intermediate representations, deterministic builders, explicit dimensional and topological validation, bounded repair, and local checkpoints under a controlled ablation. No head-to-head performance comparison with DAVID is made because the prompts, model, runtime, and reference protocol differ.
+
+More generally, constrained generation builds on the ability of transformer-based LLMs to produce structured outputs \cite{vaswani2017,brown2020gpt3}. However, JSON validity alone is insufficient for SD: a valid object may contain a nonsensical derivative. This motivates validators that understand stocks, flows, units, and model behavior rather than generic syntax checks.
+
+\section{Method}
+
+\subsection{Hybrid generation pipeline}
+
+Figure~\ref{fig:hybrid-pipeline} summarizes the pipeline. The LLM first produces a concise ModelBrief containing the goal, system boundaries, temporal scale, candidate stocks, flows, exogenous inputs, and expected feedback. A typed ComponentPlan then describes the mechanisms. Deterministic builders convert this plan into a canonical ModelDocument. If no valid component plan is available, the implementation retains a variables-and-equations path subject to the same validation. A separate direct baseline bypasses all these intermediate stages.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  stage/.style={draw,rounded corners=2pt,align=center,minimum height=1.15cm,font=\small},
+  arrow/.style={-{Stealth[scale=0.85]},thick}
+]
+\node[stage,fill=blue!7] (text) {Textual\\description};
+\node[stage,fill=green!8,right=8mm of text] (brief) {ModelBrief\\and typed plan};
+\node[stage,fill=yellow!12,right=8mm of brief] (doc) {Canonical\\ModelDocument};
+\node[stage,fill=orange!12,below=8mm of doc] (valid) {Units, topology, graphs,\\and smoke simulation};
+\node[stage,fill=red!8,left=8mm of valid] (repair) {Bounded\\repair};
+\node[stage,fill=blue!7,right=8mm of valid] (result) {Simulation and\\export};
+\draw[arrow] (text)--(brief);
+\draw[arrow] (brief)--(doc);
+\draw[arrow] (doc)--(valid);
+\draw[arrow] (valid)--(result);
+\draw[arrow] (valid)--(repair);
+\draw[arrow] (repair.west) -- ++(-3mm,0) |- (doc.west);
+\end{tikzpicture}
+\caption{Hybrid generation with deterministic validation and bounded repair.}
+\label{fig:hybrid-pipeline}
+\end{figure}
+
+The archetype library operates in two ways. First, a selected archetype can provide prompting guidance. Second, an optional deterministic shortcut returns a validated archetype document without an LLM call when the qualitative description matches and no custom numeric values are introduced. This early return is recorded as a \code{pattern.json} artifact. It is part of the hybrid system, but it is not evidence of LLM reasoning. Custom numerical specifications disable the shortcut.
+
+\subsection{Canonical representation and deterministic construction}
+
+A ModelDocument stores time settings, variables, units, lookup tables, dimensions, assumptions, provenance, and derived CLD/SFD structures. Variables have one of four kinds: stock, flow, auxiliary, or constant. Expressions are stored as a restricted AST rather than executable Python. Allowed nodes include literals, references, time, arithmetic and comparison operations, conditions, lookups, and whitelisted functions. Imports, arbitrary calls, attributes, lambdas, and dynamic evaluation are prohibited.
+
+For a stock $S_i$, the derivative is obtained from incoming and outgoing flows:
+\begin{equation}
+\frac{dS_i}{dt}=\sum_{r\in I_i}r-\sum_{r\in O_i}r,
+\end{equation}
+where $I_i$ and $O_i$ denote incoming and outgoing flows. An explicitly supplied derivative must agree with the declared flow topology. A mismatch is rejected rather than silently rewritten.
+
+Units are represented as integer powers of base units. For expressions $x$ and $y$,
+\begin{equation}
+[xy]=[x]+[y],\qquad [x/y]=[x]-[y],\qquad [x+y]\;\text{requires}\;[x]=[y].
+\end{equation}
+A flow connected to stock $S$ must have units $[S]/[t]$. This catches, for example, a dimensionless rate applied to a stock without an appropriate time constant.
+
+Typed components cover mechanisms such as first-order transitions, conditional inflow, queues, scheduled flows, delays, and polynomial ODEs. Explicit ODE expressions are parsed into the restricted representation without automatically expanding outer multipliers or factorized subexpressions. Their numerical equivalence is probed on four assignments with
+\begin{equation}
+|E_s(u)-E_g(u)|\leq 10^{-8}+10^{-7}|E_s(u)|,
+\end{equation}
+where $E_s$ is the source expression and $E_g$ the generated derivative. This is a bounded numerical check, not a symbolic proof of equivalence.
+
+Python code, CLD/SFD graphs, simulation inputs, and exports are generated from the same canonical document. User-provided arbitrary code is not executed. PySD is the principal simulation backend \cite{pysd2021}, while a restricted SciPy path is used for compatible scalar ODEs \cite{scipy2020}. NetworkX supports dependency and graph checks \cite{networkx2008}.
+
+\subsection{Bounded repair}
+
+Validation produces structured diagnostics containing an error code, path, message, and severity. Repair receives these diagnostics and the current canonical document. It returns a complete candidate variable list rather than executable code. Existing stock initial values and flow topology are preserved unless the corresponding diagnostic class permits a change.
+
+The repair budget is limited to two attempts in the reported controlled experiments. A failed repair response consumes budget and does not replace the previous valid portion of the document with null. When validation succeeds, a smoke simulation checks finite values and completion of the requested time horizon. Failure after budget exhaustion produces an explicit error. This behavior avoids presenting an invalid model as a successful generation, although refusal frequency itself remains an outcome that must be reported.

@@ -184,6 +184,66 @@ Raw artifacts и пакеты аннотации сохраняются лока
 
 \codeid{compare-models} отклоняет несовпадение corpus, pipeline, protocol, LLM settings и prompt/run/seed пар. После каждой серии evaluation inference-сервер и GPU-monitor останавливаются; после 30B-A3B временные контейнеры удалены. Основной продуктовый стек при этом не используется и не останавливается.
 
+\section{Post-hoc cluster reanalysis и стратификация}
+
+Этот этап не обращается к LLM или GPU и не изменяет исходные raw reports. Из каталога \codeid{generation_core} задаются пути к уже сохранённым отчётам:
+
+\begin{lstlisting}[language=bash]
+Q8=out/local-qwen3-8b-q4km-ablation.json
+Q30=out/local-qwen3-30b-a3b-q4km-ablation.json
+MIN=out/openrouter-ministral8b-ablation-v2.json
+OUT=../evaluation
+
+uv run --frozen python evaluate.py compare \
+  --report "$Q8" --bootstrap-samples 10000 --seed 2026 \
+  --output "$OUT/controlled-local-qwen3-cluster-reanalysis.json"
+
+uv run --frozen python evaluate.py compare-models \
+  --baseline "$Q8" --treatment "$Q30" \
+  --bootstrap-samples 10000 --seed 2026 \
+  --output "$OUT/controlled-local-qwen3-model-cluster-reanalysis.json"
+
+uv run --frozen python evaluate.py stratify \
+  --report ministral_8b="$MIN" \
+  --report qwen3_8b="$Q8" \
+  --report qwen3_30b_a3b="$Q30" \
+  --prompts pipeline/benchmark_confirmatory_8b_v2_prompts.json \
+  --strata "$OUT/posthoc-strata-v1.json" \
+  --output "$OUT/posthoc-stratified-analysis.json"
+\end{lstlisting}
+
+Для 30B и Ministral \codeid{compare} выполняется аналогично. Результаты сохранены:
+\begin{itemize}
+    \item \codeid{evaluation/controlled-local-qwen3-30b-}\newline
+      \codeid{cluster-reanalysis.json};
+    \item \codeid{evaluation/controlled-ministral-cluster-}\newline
+      \codeid{reanalysis.json}.
+\end{itemize}
+
+Поле \codeid{cluster_permutation_holm_pvalue} является основным для нового анализа; исторические \codeid{mcnemar_*} сохранены только для сравнения. Exact sign-flip распределение вычисляется перебором всех $2^{24}$ prompt assignments, seed нужен только bootstrap CI.
+
+Стратификация читает отдельный \codeid{evaluation/posthoc-strata-v1.json} и проверяет совпадение corpus SHA-256. В generated reports сохраняются SHA-256 strata и каждого raw report. Это post-hoc анализ, а не новый controlled benchmark или основание пересчитать показатели исправленного генератора.
+
+\section{Reference-based protocol и fixture E2E}
+
+Из каталога \codeid{generation_core} новый protocol проверяется без сети и GPU:
+
+\begin{lstlisting}[language=bash]
+uv run --frozen python benchmark.py \
+  --provider fixture \
+  --fixture tests/fixtures/llm_ablation_responses.json \
+  --mode reference_ablation \
+  --prompts-file pipeline/reference_evaluation_prompts.json \
+  --runs 1 --concurrency 1 --max-repairs 2 \
+  --corpus-role blind --bootstrap-samples 10000 --seed 2026 \
+  --output out/reference-fixture-ablation.json \
+  --artifacts-dir out/reference-fixture-artifacts
+\end{lstlisting}
+
+Используются \codeid{pipeline/reference_evaluation_protocol.json} и отдельный source-backed corpus. Отчёт содержит шесть ветвей и десять парных сравнений для executable/reference. Все 48 case artifacts сохраняются. Нулевые reference rates относятся к нерелевантному canned fixture и не оценивают реальную LLM. Отсутствие inference seed у FixtureLLM сохраняется как protocol deviation. Для реального запуска необходимо заранее зафиксировать checkpoint, source, настройки и corpus role blind; никакие fixture-проценты не переносятся в научные выводы.
+
+Проверка reference-эталонов выполняется отдельно тестами \codeid{tests/test_reference_evaluation.py}; метаморфические инварианты --- \codeid{tests/test_scientific.py}. Human annotation и внешние эксперты для этого smoke не требуются.
+
 \section{Полный REST product E2E}
 
 Проверка использует отдельный local/test-стек. В нём доступен одноразовый код для разработки, а генерация заменена воспроизводимым fixture. Production и внешний LLM API не вызываются:

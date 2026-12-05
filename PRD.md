@@ -155,8 +155,12 @@ sdcloud/
 │   ├── e2e/
 │   └── package.json
 ├── docker-compose.yml
-├── docker-compose.prod.yml
-├── Caddyfile
+├── docker-compose.local.yml
+├── docker-compose.production.yml
+├── deploy/
+│   ├── Caddyfile
+│   ├── Caddyfile.local
+│   └── production.env.example
 └── PRD.md
 ```
 
@@ -631,3 +635,65 @@ Backend gate из `generation_core/PRD.md` выполнен: backend испол�
 - Обновлены README, PRD и диплом. Последний дополнен post-benchmark regression,
   архивами, llama.cpp citation и экспертным протоколом. Новые GPU-прогоны не
   выполнялись и не требуются для этого этапа.
+
+## 22. Methodological reanalysis и атрибуция результатов (Unreleased)
+
+- В `evaluate.py compare|compare-models` добавлена точная cluster sign-flip permutation:
+  baseline/treatment меняются местами целиком внутри каждого prompt, перебираются все
+  `2^24` assignments. Основное поле вывода — `cluster_permutation_holm_pvalue`;
+  case-level McNemar сохранён только как историческая descriptive statistic.
+- `evaluate.py stratify` читает отдельный `evaluation/posthoc-strata-v1.json` и создаёт
+  `evaluation/posthoc-stratified-analysis.json` без LLM/GPU. Full behavior на archetype —
+  18/24 у Ministral, Qwen3-8B и Qwen3-30B-A3B как с repair, так и без него;
+  21/24 таких cases строится deterministic pattern shortcut. Это post-hoc descriptive
+  analysis, а не новый confirmatory benchmark или доказательство изолированного typed IR.
+- Обновлённая Holm cluster permutation p-value для behavior repair — 0,00390625 у 8B
+  и 0,0078125 у 30B. Парное превосходство 30B остаётся незначимым (Holm p=1,0).
+  Исходные reports, corpus, protocol и исторические manifests не перезаписывались;
+  checksums новых анализов находятся в `evaluation/methodological-reanalysis.sha256`.
+- Диплом использует RQ вместо ретроспективных H1–H3, описывает гибридный typed/pattern
+  pipeline, stage-level temperatures и DAVID как близкую работу. Для подтверждения
+  изолированных эффектов требуется новый протокол с no-shortcut и budget-matched arms.
+
+## 23. Reference-based evaluation без обязательных экспертов (Unreleased)
+
+- Добавлены `pipeline/reference_evaluation.py`, source-backed corpus и отдельный
+  `reference_evaluation_protocol.json`. Семь опубликованных моделей и один units-negative
+  control оцениваются по stocks/constants, коэффициентам, начальным значениям, units,
+  производным, времени и траектории DOP853. `reference_pass` требует и структуру, и
+  траекторию; negative control принимает только ожидаемый код ошибки. Corpus не назван
+  внешним independently curated benchmark или доказательством свободной семантики.
+- `benchmark.py --mode reference_ablation` поддерживает direct, direct+shared-budget repair,
+  typed без pattern prompt/shortcut с нулевым/ненулевым repair, pattern-only без LLM fallback
+  и full hybrid. Пять парных сравнений используют cluster permutation/bootstrap и Holm.
+  Старый protocol и controlled reports не изменяются; fixture не является новым LLM benchmark.
+- Добавлены metamorphic tests для переименования, перестановки, эквивалентного выражения,
+  согласованного масштабирования времени и существующих Vensim/XMILE round-trips.
+  Семь эталонов проходят self-check; fixture E2E сохранил 48 cases/artifacts без
+  infrastructure errors. Нулевые reference rates от нерелевантного fixture не являются
+  оценкой LLM. Манифест — `evaluation/reference-protocol-fixture-smoke.json`.
+- Экспертная разметка становится опциональным расширением для открытых описаний, а не
+  обязательным этапом. Human agreement и expert-rated quality не заявляются.
+  Диплом дополнен reference-методом, corpus, ветвями и командами; основной шрифт изменён
+  на Times New Roman, а официальные титульный лист/задание из ИСУ остаются внешним действием.
+
+## 24. Локальный и production deployment для sdcloudai.fun (Unreleased)
+
+- `docker-compose.local.yml` и `deploy/Caddyfile.local` добавляют локальные
+  `localhost:8080`, `app.localhost:8080`, `api.localhost:8080` и `www.localhost:8080`
+  без TLS. Основной `docker-compose.yml` сохраняет прямые порты разработки и dev OTP.
+- `deploy/Caddyfile` задаёт apex `sdcloudai.fun`, redirect с `www`, кабинет
+  `app.sdcloudai.fun` и backend `api.sdcloudai.fun`. Пути `/login`, `/chat`, `/models`
+  и `/model-versions` направляются на app-поддомен, чтобы refresh-cookie оставался
+  на одном хосте. `generation_core` наружу не публикуется.
+- Production env выделен в gitignored `deploy/production.env`; безопасный шаблон —
+  `deploy/production.env.example`. Preflight проверяет обязательные секреты, домены,
+  CORS, SMTP, provider, Compose и Caddy без запуска сервисов или ACME.
+- Production-режим и запрет dev OTP распространяются на backend/core workers и watchdogs;
+  generation worker по умолчанию ограничен одной параллельной задачей для небольшого VPS.
+  Production DB/Redis/work/Caddy volumes имеют отдельные имена `sdcloud-production-*`.
+- Оба preflight и `caddy validate` проходят. Изолированный local Compose стек собран
+  и проверен по HTTP: лендинг, redirects, API readiness, OTP verify и refresh-cookie
+  работают через Caddy; тестовые контейнеры и volumes после проверки удалены.
+  DNS, публичные сертификаты, реальная SMTP-доставка и внешний cutover остаются действиями
+  владельца стенда и не считаются выполненными локальной проверкой.

@@ -1,0 +1,381 @@
+{
+  "schema_version": "1.1",
+  "kind": "paired_ablation_analysis",
+  "inference": {
+    "primary_pvalue": "cluster_permutation_holm_pvalue",
+    "cluster_unit": "prompt_id",
+    "case_level_mcnemar": "legacy_descriptive_only_not_cluster_independent"
+  },
+  "source_report": {
+    "path": "out/local-qwen3-30b-a3b-q4km-ablation.json",
+    "sha256": "69ff207ddf01638e1a7d33866a1b6f34c36f4be8fbc0cd1d05766c8b580007c9"
+  },
+  "provider": "local",
+  "model": "large",
+  "corpus_sha256": "36f21c904440acd7dc0e25911d41e5a78c9a81a3734a9d0b517b7b2e4391be18",
+  "pipeline_sha256": "cfc09986bc008ec74628ff54efeff4a1bcc319611601c52962f8e0fcd77c844e",
+  "protocol_sha256": "8a479929a7aa026261d795ad350d241ffe00039a12d672dd5661f1944dc0ebbc",
+  "corpus_role": "blind",
+  "comparisons": [
+    {
+      "metric": "executable",
+      "baseline": "direct",
+      "treatment": "typed_no_repair",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 1,
+      "treatment_successes": 56,
+      "baseline_rate": 0.013888888888888888,
+      "treatment_rate": 0.7777777777777778,
+      "difference": 0.763888888888889,
+      "discordant": {
+        "treatment_only": 55,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 5.551115123125783e-17,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2026,
+        "difference_ci95": [
+          0.625,
+          0.8888888888888888
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 4,
+        "pvalue": 2.384185791015625e-07
+      },
+      "mcnemar_holm_pvalue": 1.1102230246251565e-16,
+      "cluster_permutation_holm_pvalue": 4.76837158203125e-07
+    },
+    {
+      "metric": "semantic",
+      "baseline": "direct",
+      "treatment": "typed_no_repair",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 1,
+      "treatment_successes": 51,
+      "baseline_rate": 0.013888888888888888,
+      "treatment_rate": 0.7083333333333334,
+      "difference": 0.6944444444444445,
+      "discordant": {
+        "treatment_only": 50,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 1.7763568394002505e-15,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2027,
+        "difference_ci95": [
+          0.5277777777777778,
+          0.8472222222222222
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 16,
+        "pvalue": 9.5367431640625e-07
+      },
+      "mcnemar_holm_pvalue": 3.552713678800501e-15,
+      "cluster_permutation_holm_pvalue": 1.9073486328125e-06
+    },
+    {
+      "metric": "behavior",
+      "baseline": "direct",
+      "treatment": "typed_no_repair",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 1,
+      "treatment_successes": 50,
+      "baseline_rate": 0.013888888888888888,
+      "treatment_rate": 0.6944444444444444,
+      "difference": 0.6805555555555556,
+      "discordant": {
+        "treatment_only": 49,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 3.552713678800501e-15,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2028,
+        "difference_ci95": [
+          0.5277777777777778,
+          0.8194444444444444
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 16,
+        "pvalue": 9.5367431640625e-07
+      },
+      "mcnemar_holm_pvalue": 7.105427357601002e-15,
+      "cluster_permutation_holm_pvalue": 1.9073486328125e-06
+    },
+    {
+      "metric": "executable",
+      "baseline": "typed_no_repair",
+      "treatment": "full",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 56,
+      "treatment_successes": 71,
+      "baseline_rate": 0.7777777777777778,
+      "treatment_rate": 0.9861111111111112,
+      "difference": 0.20833333333333337,
+      "discordant": {
+        "treatment_only": 15,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 6.103515625e-05,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2029,
+        "difference_ci95": [
+          0.09722222222222222,
+          0.3333333333333333
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 65536,
+        "pvalue": 0.00390625
+      },
+      "mcnemar_holm_pvalue": 6.103515625e-05,
+      "cluster_permutation_holm_pvalue": 0.00390625
+    },
+    {
+      "metric": "semantic",
+      "baseline": "typed_no_repair",
+      "treatment": "full",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 51,
+      "treatment_successes": 65,
+      "baseline_rate": 0.7083333333333334,
+      "treatment_rate": 0.9027777777777778,
+      "difference": 0.19444444444444442,
+      "discordant": {
+        "treatment_only": 14,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 0.0001220703125,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2030,
+        "difference_ci95": [
+          0.08333333333333333,
+          0.3194444444444444
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 131072,
+        "pvalue": 0.0078125
+      },
+      "mcnemar_holm_pvalue": 0.0001220703125,
+      "cluster_permutation_holm_pvalue": 0.0078125
+    },
+    {
+      "metric": "behavior",
+      "baseline": "typed_no_repair",
+      "treatment": "full",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 50,
+      "treatment_successes": 64,
+      "baseline_rate": 0.6944444444444444,
+      "treatment_rate": 0.8888888888888888,
+      "difference": 0.19444444444444442,
+      "discordant": {
+        "treatment_only": 14,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 0.0001220703125,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2031,
+        "difference_ci95": [
+          0.08333333333333333,
+          0.3194444444444444
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 131072,
+        "pvalue": 0.0078125
+      },
+      "mcnemar_holm_pvalue": 0.0001220703125,
+      "cluster_permutation_holm_pvalue": 0.0078125
+    },
+    {
+      "metric": "executable",
+      "baseline": "direct",
+      "treatment": "full",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 1,
+      "treatment_successes": 71,
+      "baseline_rate": 0.013888888888888888,
+      "treatment_rate": 0.9861111111111112,
+      "difference": 0.9722222222222223,
+      "discordant": {
+        "treatment_only": 70,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 1.6940658945086007e-21,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2032,
+        "difference_ci95": [
+          0.9305555555555556,
+          1.0
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 2,
+        "pvalue": 1.1920928955078125e-07
+      },
+      "mcnemar_holm_pvalue": 5.082197683525802e-21,
+      "cluster_permutation_holm_pvalue": 3.5762786865234375e-07
+    },
+    {
+      "metric": "semantic",
+      "baseline": "direct",
+      "treatment": "full",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 1,
+      "treatment_successes": 65,
+      "baseline_rate": 0.013888888888888888,
+      "treatment_rate": 0.9027777777777778,
+      "difference": 0.888888888888889,
+      "discordant": {
+        "treatment_only": 64,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 1.0842021724855044e-19,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2033,
+        "difference_ci95": [
+          0.7638888888888888,
+          0.9861111111111112
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 8,
+        "pvalue": 4.76837158203125e-07
+      },
+      "mcnemar_holm_pvalue": 3.2526065174565133e-19,
+      "cluster_permutation_holm_pvalue": 1.430511474609375e-06
+    },
+    {
+      "metric": "behavior",
+      "baseline": "direct",
+      "treatment": "full",
+      "pairs": 72,
+      "prompt_clusters": 24,
+      "baseline_successes": 1,
+      "treatment_successes": 64,
+      "baseline_rate": 0.013888888888888888,
+      "treatment_rate": 0.8888888888888888,
+      "difference": 0.875,
+      "discordant": {
+        "treatment_only": 63,
+        "baseline_only": 0
+      },
+      "mcnemar_exact_pvalue": 2.168404344971009e-19,
+      "cluster_bootstrap": {
+        "method": "percentile",
+        "cluster_unit": "prompt_id",
+        "confidence_level": 0.95,
+        "samples": 10000,
+        "seed": 2034,
+        "difference_ci95": [
+          0.75,
+          0.9722222222222222
+        ]
+      },
+      "cluster_permutation": {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": 24,
+        "assignments": 16777216,
+        "extreme_assignments": 8,
+        "pvalue": 4.76837158203125e-07
+      },
+      "mcnemar_holm_pvalue": 6.505213034913027e-19,
+      "cluster_permutation_holm_pvalue": 1.430511474609375e-06
+    }
+  ]
+}

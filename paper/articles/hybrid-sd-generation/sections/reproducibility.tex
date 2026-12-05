@@ -1,0 +1,53 @@
+\section{Reproducibility and artifact identification}
+
+\newcommand{\hexhash}[8]{\texttt{#1\allowbreak #2\allowbreak #3\allowbreak #4\allowbreak #5\allowbreak #6\allowbreak #7\allowbreak #8}}
+
+The source repository is \url{https://github.com/PirateThunder/sdcloud}. The local controlled series used source commit \code{d7ee55d505d0f3bb360ae5adc4156e956ff6cee9}. Table~\ref{tab:artifact-hashes} identifies the principal evaluation inputs. These hashes distinguish the corpus and pipeline from later hardening changes.
+
+\begin{table}[H]
+\centering
+\caption{Evaluation input hashes.}
+\label{tab:artifact-hashes}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{4.1cm}Y}
+\toprule
+Artifact & SHA-256 \\
+\midrule
+Frozen corpus & \hexhash{36f21c90}{4440acd7}{dc0e2591}{1d41e5a7}{8c9a81a3}{734a9d0b}{517b7b2e}{4391be18} \\
+Qwen pipeline & \hexhash{cfc09986}{bc008ec7}{4628ff54}{efeff4a1}{bcc31961}{1601c529}{62f8e0fc}{d77c844e} \\
+Qwen protocol & \hexhash{8a479929}{a7aa0262}{61d795ad}{350d241f}{fe00039a}{12d672dd}{5661f194}{4dc0ebbc} \\
+Ministral pipeline & Invalid recorded value: 63 rather than 64 hex characters \\
+Ministral protocol & \hexhash{63007db5}{39f8dbb1}{c6bf7354}{49b1af39}{f7e2e544}{e933ef11}{4ba4e675}{665eccdd} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The retained Ministral analysis contains this malformed \code{pipeline_sha256} value. It is not relabelled as a verified digest; the original raw report is needed to restore the correct identifier before archival.
+
+\begingroup
+\raggedright
+The two local checkpoints were:
+\begin{itemize}
+\item \textbf{8B:} \code{Qwen/Qwen3-8B-GGUF}, revision \hexhash{7c414}{81f57}{cb959}{16b40}{956ab}{2f0b1}{39b29}{6d974}. File \code{Qwen3-8B-Q4_K_M.gguf}; 5{,}027{,}783{,}488 bytes.\\
+SHA-256: \hexhash{d98cdcbd}{03e17ce4}{7681435b}{5150e34c}{1417f50b}{5c0019dd}{560e4882}{c5745785}.
+\item \textbf{30B-A3B:} \code{Qwen/Qwen3-30B-A3B-GGUF}, revision \hexhash{e4d4b}{afdfb}{96a41}{1a163}{84626}{5362a}{ceb0b}{9c63a}. File \code{Qwen3-30B-A3B-Q4_K_M.gguf}; 18{,}556{,}685{,}824 bytes.\\
+SHA-256: \hexhash{0d003f66}{62faee78}{6ed5da3e}{31b29c97}{8de5ae5d}{275c8794}{c606a7f3}{c01aa8f5}.
+\end{itemize}
+
+Both local series used \code{llama.cpp} build \code{b12169-3ed7284f2} and runtime image digest:\newline
+\code{sha256:}\hexhash{5bb779a4}{49a18d8f}{4333e981}{4e887746}{342fe555}{c528f5ea}{bc92b209}{3e32673a}. The raw-report SHA-256 values were:
+\begin{itemize}
+\item 8B: \hexhash{c81f2e68}{705024f5}{a404b250}{abfcdc9d}{49e9cefb}{1cca15c7}{dc7273f7}{80fab972};
+\item 30B-A3B: \hexhash{69ff207d}{df01638e}{1a7d3386}{6a1b6f34}{c36f4be8}{fbc0cd1d}{05766c8b}{580007c9};
+\item Ministral: \hexhash{279a539d}{82f66f11}{fc54409d}{9b81af12}{9a358492}{6f5b9c28}{1eb63fa4}{19859c1d}.
+\end{itemize}
+\endgroup
+
+Compact manifests are stored under \code{evaluation/} in the repository, including:
+\begin{itemize}
+\item \code{controlled-local-qwen3.json} and \code{controlled-local-qwen3-30b.json};
+\item the corresponding \code{cluster-reanalysis.json} files;
+\item \code{controlled-local-qwen3-model-cluster-reanalysis.json};
+\item \code{posthoc-stratified-analysis.json}.
+\end{itemize}
+Raw case artifacts and large archives are intentionally not committed to Git. They should accompany a submission as supplementary material or a persistent archive with a DOI.

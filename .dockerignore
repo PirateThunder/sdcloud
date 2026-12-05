@@ -6,6 +6,7 @@
 **/.env.*
 !.env.example
 !**/.env.example
+deploy/*.env
 **/.venv
 **/.test_tmp
 **/__pycache__

@@ -1,0 +1,119 @@
+\section{Results}
+
+\subsection{Overall controlled outcomes}
+
+Table~\ref{tab:overall-results} reports the three arms for each model. The full local 30B-A3B pipeline achieved 71/72 executable, 65/72 semantic, and 64/72 behavior successes. It passed the 90/85/85 point-estimate targets, while its graph pass rate was 98.61\%, below the separate reference target of 100\%. The local 8B full pipeline passed executable and semantic targets, but behavior was 61/72 = 84.72\%, 0.28 percentage points below 85\%.
+
+\begin{table}[H]
+\centering
+\caption{Controlled outcomes by model and generation arm. Durations are descriptive per-case means at concurrency one.}
+\label{tab:overall-results}
+\small
+\begin{tabularx}{\textwidth}{L{2.6cm}L{2.6cm}YYYY}
+\toprule
+Model & Arm & Executable & Semantic & Behavior & Mean duration, s \\
+\midrule
+Ministral-8B & Direct & 2.78\% & 2.78\% & 2.78\% & 12.550 \\
+ & Typed, no repair & 95.83\% & 90.28\% & 90.28\% & 7.415 \\
+ & Full & 97.22\% & 90.28\% & 90.28\% & 9.706 \\
+\addlinespace
+Qwen3-8B & Direct & 2.78\% & 2.78\% & 2.78\% & 32.886 \\
+ & Typed, no repair & 73.61\% & 69.44\% & 68.06\% & 23.835 \\
+ & Full & 94.44\% & 87.50\% & 84.72\% & 30.988 \\
+\addlinespace
+Qwen3-30B-A3B & Direct & 1.39\% & 1.39\% & 1.39\% & 16.707 \\
+ & Typed, no repair & 77.78\% & 70.83\% & 69.44\% & 14.199 \\
+ & Full & \textbf{98.61\%} & \textbf{90.28\%} & \textbf{88.89\%} & 16.532 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Relative to direct, the full pipeline improved executable/semantic/behavior by 94.44/87.50/87.50 percentage points for Ministral, 91.67/84.72/81.94 for Qwen3-8B, and 97.22/88.89/87.50 for Qwen3-30B-A3B. For these direct-to-full contrasts, Holm-adjusted exact cluster-permutation p-values were at most $1.43\times10^{-6}$. This establishes an effect of the complete pipeline relative to the chosen one-shot baseline, not an isolated effect of typed IR alone.
+
+No infrastructure errors were reported in the three controlled series. Repair was used in 3/72 Ministral cases (4.17\%), 19/72 Qwen3-8B cases (26.39\%), and 15/72 Qwen3-30B-A3B cases (20.83\%).
+
+\subsection{Effect of bounded repair}
+
+Table~\ref{tab:repair-effects} shows the paired effect of full versus typed without repair. The two local Qwen configurations show improvements without any declined pairs. Ministral shows no semantic or behavior gain and only a 1.39-point executable gain with a cluster interval crossing zero. Repair is therefore model- and task-dependent rather than a universal constant.
+
+\begin{table}[H]
+\centering
+\caption{Paired effect of bounded repair: full minus typed without repair. Differences and cluster-bootstrap intervals are in percentage points.}
+\label{tab:repair-effects}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.1cm}L{1.55cm}YYY}
+\toprule
+Model & Metric & Difference & 95\% cluster CI & Holm p \\
+\midrule
+Ministral-8B & Executable & +1.39 & [$-2.78$; 5.56] & 1.0 \\
+ & Semantic & 0.00 & [$-4.17$; 4.17] & 1.0 \\
+ & Behavior & 0.00 & [$-4.17$; 4.17] & 1.0 \\
+\addlinespace
+Qwen3-8B & Executable & +20.83 & [9.72; 33.33] & 0.001953 \\
+ & Semantic & +18.06 & [8.33; 30.56] & 0.003906 \\
+ & Behavior & +16.67 & [8.33; 26.39] & 0.003906 \\
+\addlinespace
+Qwen3-30B-A3B & Executable & +20.83 & [9.72; 33.33] & 0.003906 \\
+ & Semantic & +19.44 & [8.33; 31.94] & 0.007813 \\
+ & Behavior & +19.44 & [8.33; 31.94] & 0.007813 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For Qwen3-8B, 15 executable, 13 semantic, and 12 behavior pairs improved after repair, with no declined pairs. For Qwen3-30B-A3B, the corresponding numbers were 15, 14, and 14. These counts describe prompt/run pairs, not independent prompts.
+
+\subsection{Paired comparison of local checkpoints}
+
+Table~\ref{tab:model-comparison} compares the full pipelines using identical prompt/run/inference-seed pairs. The 30B-A3B model had higher point estimates, but every interval included zero and every Holm-adjusted p-value was 1.0. Thus neither superiority nor statistical equivalence is established.
+
+\begin{table}[H]
+\centering
+\caption{Full-pipeline paired difference: Qwen3-30B-A3B minus Qwen3-8B.}
+\label{tab:model-comparison}
+\small
+\begin{tabularx}{\textwidth}{L{2cm}YYYYY}
+\toprule
+Metric & 8B & 30B-A3B & Difference, pp & 95\% cluster CI, pp & Holm p \\
+\midrule
+Executable & 94.44\% & 98.61\% & +4.17 & [$-2.78$; 12.50] & 1.0 \\
+Semantic & 87.50\% & 90.28\% & +2.78 & [$-2.78$; 9.72] & 1.0 \\
+Behavior & 84.72\% & 88.89\% & +4.17 & [$-1.39$; 11.11] & 1.0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The mean full-pipeline duration was 30.988 s for 8B and 16.532 s for 30B-A3B on the same GPU and runtime. This is a descriptive latency observation without a significance test. Moreover, 8B is dense while 30B-A3B is a mixture-of-experts checkpoint; total parameter count is not an isolated experimental variable.
+
+\subsection{Post-hoc attribution by task type}
+
+A post-hoc analysis separated archetype, explicit-ODE, and other component cases (Table~\ref{tab:stratified-results}). It was performed on saved artifacts after the controlled series and is descriptive rather than confirmatory.
+
+\begin{table}[H]
+\centering
+\caption{Full-pipeline behavior outcomes by post-hoc task stratum.}
+\label{tab:stratified-results}
+\small
+\begin{tabularx}{\textwidth}{L{3.5cm}YYY}
+\toprule
+Model & Archetype, 24 cases & Explicit ODE, 33 cases & Other components, 15 cases \\
+\midrule
+Ministral-8B & 18/24 (75\%) & 33/33 (100\%) & 14/15 (93.33\%) \\
+Qwen3-8B & 18/24 (75\%) & 30/33 (90.91\%) & 13/15 (86.67\%) \\
+Qwen3-30B-A3B & 18/24 (75\%) & 33/33 (100\%) & 13/15 (86.67\%) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All three models also obtained 18/24 archetype behavior successes without repair. Repair therefore changed no archetype outcome in these series. Its measured improvement arose in explicit-ODE and other component tasks.
+
+In 21 of 24 archetype cases in each non-direct arm of each model, a \code{pattern.json} artifact confirms deterministic shortcut construction without an LLM call. Seven qualitative descriptions were mapped to a known archetype, including an incorrect logistic-growth selection for managed forest. The remaining three Van der Pol descriptions did not use the shortcut and failed behavior. Identical aggregate archetype scores therefore do not demonstrate equivalent open-ended LLM interpretation.
+
+\subsection{Failure analysis}
+
+The full Qwen3-30B-A3B series retained eight behavior failures.
+
+Three managed-forest cases used \code{logistic_growth} rather than \code{renewable_resource}; three relaxation-cycle cases did not reproduce the expected Van der Pol mechanism or behavior; one parcel-service case ended at $-2$ instead of zero; and one short-infusion case had a duplicate component identifier after repair. The latter was also the only non-executable full case in this series.
+
+The 8B series additionally exhibited units errors, a tracer initial value of 100 rather than the specified 16 mg, a duplicate parcel inflow, and a truncation after repair. Direct cases frequently suffered from truncation or empty output after reaching the output limit: 46 of 70 non-executable direct cases for local 8B were in this category. These failures motivate explicit structural checks and output diagnostics rather than a claim that the one-shot model is generally incapable of SD generation.
+
+The deterministic post-benchmark hardening addressed some general mechanisms, including nested archetype tags, Russian Van der Pol inflection, equivalent-outflow deduplication, queue timestep limits, and post-simulation stock bounds. Those fixes were checked on saved intermediate plans without a new controlled LLM run. Their generative effect is not retroactively included in the percentages above.

@@ -235,7 +235,50 @@ expression/stock/local/nested macros. Rössler в основном float64 solve
 `pipeline/analysis_schemas.py`. Все параметры любого CLI можно посмотреть через
 `uv run python <script> --help`.
 
-## Controlled evaluation и независимая разметка
+## Reference-based evaluation без обязательной аннотации
+
+`pipeline/reference_evaluation_prompts.json` содержит семь source-backed задач (SIR,
+Lotka–Volterra, Michaelis–Menten, Bateman, Bass, теплообмен и осциллятор) и один
+units-negative control. Источники уравнений опубликованы, но преобразование в prompts/oracles
+выполнено в проекте: это не внешний independently curated benchmark и не проверка
+произвольной свободной семантики.
+
+`pipeline/reference_evaluation.py` рассчитывает:
+
+- наборы stocks/constants, точные коэффициенты, начальные значения, units и time horizon;
+- численную эквивалентность производных через существующий bounded ODE probe;
+- траекторию относительно DOP853 reference (`rtol=1e-10`, `atol=1e-12`), с интерполяцией
+  на reference grid и индивидуальными `rtol/atol` задачи;
+- `reference_structure_pass`, `reference_trajectory_pass` и общий `reference_pass`;
+  для negative control успехом является только ожидаемый код ошибки.
+
+`benchmark.py --mode reference_ablation` реализует отдельный protocol с шестью ветвями:
+`direct`, `direct_bounded_repair`, `typed_no_patterns_no_repair`,
+`typed_no_patterns_repair`, `pattern_only`, `full_hybrid`. Direct+repair использует общий
+budget для исходного JSON и модели. У no-pattern typed отключаются и prompt, и shortcut;
+pattern-only не имеет LLM fallback. Пять парных сравнений используют точную cluster
+permutation и Holm correction. Primary metric — `reference`, а не старый semantic score.
+
+Локальный fixture E2E без сети/GPU:
+
+```bash
+uv run --frozen python benchmark.py \
+  --provider fixture --fixture tests/fixtures/llm_ablation_responses.json \
+  --mode reference_ablation \
+  --prompts-file pipeline/reference_evaluation_prompts.json \
+  --runs 1 --concurrency 1 --max-repairs 2 --corpus-role blind \
+  --bootstrap-samples 10000 --seed 2026 \
+  --output out/reference-fixture-ablation.json \
+  --artifacts-dir out/reference-fixture-artifacts
+```
+
+Выполнено 48 cases и сохранено 48 case artifacts без infrastructure errors. Canned fixture
+намеренно нерелевантен и получает нулевые reference rates: это framework smoke, а не качество
+LLM. Отсутствие seed у FixtureLLM записано как protocol deviation. Манифест —
+[reference-protocol-fixture-smoke.json](../evaluation/reference-protocol-fixture-smoke.json).
+Исходный `evaluation_protocol.json` и прошлые controlled reports не изменяются.
+
+## Controlled evaluation и необязательная аннотация
 
 `benchmark.py --mode ablation` последовательно запускает три варианта на одних
 `prompt_id/run`, одном LLM и с одинаковым лимитом concurrency:
@@ -290,7 +333,25 @@ uv run python evaluate.py compare-models \
 
 Команда сравнивает одноимённые arms и отклоняет различия corpus, pipeline, protocol,
 inference settings или парных seed. Модель разрешается различать; runtime и прочие настройки
-должны совпадать. Fixture подтверждает работу evaluation framework, а не качество реальной LLM. Для
+должны совпадать. Основной p-value — `cluster_permutation_holm_pvalue`: точный sign-flip
+permutation перебирает назначения baseline/treatment целиком по prompt ID. Исторический
+case-level McNemar сохраняется отдельно и не учитывает независимость повторов.
+
+Post-hoc стратификация выполняется только по явно заданному файлу соответствия prompts:
+
+```bash
+uv run python evaluate.py stratify \
+  --report qwen3_8b=out/local-qwen3-8b-q4km-ablation.json \
+  --prompts pipeline/benchmark_confirmatory_8b_v2_prompts.json \
+  --strata ../evaluation/posthoc-strata-v1.json \
+  --output ../evaluation/posthoc-stratified-analysis.json
+```
+
+Результат помечен `post_hoc_descriptive_not_confirmatory` и содержит поведение по стратам,
+число `pattern.json` shortcuts и checksums источников. Для нескольких моделей аргумент
+`--report LABEL=PATH` повторяется.
+
+Fixture подтверждает работу evaluation framework, а не качество реальной LLM. Для
 confirmatory run используется новый `--prompts-file`, `--corpus-role blind`, defaults
 протокола (10 000 bootstrap samples) и предварительно зафиксированные prompts/model/source.
 Метка `blind` сама по себе не доказывает независимость: после просмотра результатов нельзя
@@ -338,31 +399,41 @@ behavior ниже 85% на 0,28 п.п. Это точечные оценки, а 
 
 Full против typed_no_repair у 30B даёт +20,83 п.п. executable, +19,44 п.п. semantic
 и +19,44 п.п. behavior без ухудшившихся пар. Для behavior 95% cluster CI —
-[8,33; 31,94] п.п., Holm-adjusted p=0,000122. У 8B эффект repair составляет +16,67 п.п.
-behavior (CI [8,33; 26,39], p=0,000488). Таким образом, вклад typed pipeline и repair
-подтверждён отдельно в обеих конфигурациях.
+[8,33; 31,94] п.п., Holm cluster permutation p=0,0078125. У 8B эффект repair составляет
++16,67 п.п. behavior (CI [8,33; 26,39], p=0,00390625). Это вклад полного
+typed/pattern pipeline и repair на измеренных baselines, а не изолированный эффект typed IR.
 
 `evaluate.py compare-models` выполнен для всех 72 пар каждого режима. В full разница
 30B − 8B составляет +4,17 п.п. executable, +2,78 п.п. semantic и +4,17 п.п. behavior;
-95% cluster CI последнего — [−1,39; 11,11] п.п., exact McNemar p=0,453125,
+95% cluster CI последнего — [−1,39; 11,11] п.п., cluster permutation p=0,5,
 Holm-adjusted p=1,0. Все full-сравнения после correction имеют p=1,0: статистически
 значимого преимущества 30B над 8B не выявлено. Кроме того, dense 8B и MoE 30B-A3B —
 разные архитектуры, поэтому это сравнение checkpoint, а не изолированный scaling law.
 Среднее время full у 30B описательно ниже (16,532 против 30,988 с); теста значимости
 latency не проводилось.
 
+Post-hoc разбиение показывает 18/24 behavior на archetype у всех трёх моделей в typed и full;
+в 21/24 таких cases используется deterministic pattern shortcut. У Ministral, Qwen3-8B и
+Qwen3-30B-A3B full behavior на явных ОДУ — 33/33, 30/33 и 33/33 соответственно. Repair не
+изменил archetype-результаты. Это описательный анализ сохранённых отчётов, а не новый
+confirmatory benchmark. Файлы — [strata](../evaluation/posthoc-strata-v1.json) и
+[stratified analysis](../evaluation/posthoc-stratified-analysis.json).
+
 Манифесты — [8B](../evaluation/controlled-local-qwen3.json) и
-[30B](../evaluation/controlled-local-qwen3-30b.json), парная статистика —
-[30B ablation](../evaluation/controlled-local-qwen3-30b-paired-analysis.json) и
-[8B/30B comparison](../evaluation/controlled-local-qwen3-model-comparison.json).
+[30B](../evaluation/controlled-local-qwen3-30b.json), актуальная парная статистика —
+[30B cluster reanalysis](../evaluation/controlled-local-qwen3-30b-cluster-reanalysis.json) и
+[8B/30B cluster comparison](../evaluation/controlled-local-qwen3-model-cluster-reanalysis.json).
+Прежние `*-paired-analysis.json` и `model-comparison.json` сохранены как исторические
+case-level результаты.
 Для 30B проверены 216 case/prompt artifacts и 128 model/simulation комплектов;
 SHA-256 локального и удалённого raw report совпали. Остались восемь behavior failures:
 три archetype mismatch managed forest, три relaxation cycle, отрицательный parcel buffer
 и один duplicate component identifier в short infusion. Они сохранены без подстройки
 под уже раскрытый corpus.
 
-Сформированы отдельные 216 blind annotation tasks для 30B. Независимые эксперты пока не
-участвовали; автоматические oracles не заменяют их разметку. После 30B inference-сервер,
+Сформированы отдельные 216 blind annotation tasks для 30B. Это необязательное расширение
+для открытой семантической оценки: человеческая разметка не использовалась, автоматические
+и reference-based oracles не выдаются за неё. После 30B inference-сервер,
 benchmark container и GPU monitor остановлены, evaluation-контейнеры удалены; активных
 CUDA-процессов нет, наблюдалось 487 MiB used / 23 651 MiB free. Пик мониторинга —
 19 216 MiB, 75 °C и 170,87 Вт. Дополнительные GPU-запуски в этой серии не выполняются.
@@ -379,13 +450,15 @@ regression без LLM/GPU: один компонент/уникальные IDs 
 Полный архив — `out/archives/sdcloud-controlled-qwen3-0.6.2.tar.gz`, его checksum —
 `evaluation/controlled-local-qwen3-artifacts.sha256`. Объединённый публичный пакет
 `out/archives/sdcloud-expert-review-0.6.2.tar.gz` содержит 432 задания и 251 artifact
-в анонимизированных группах A/B без answer keys. Два человека-эксперта ещё не
-участвовали; приватное group mapping передавать экспертам нельзя.
+в анонимизированных группах A/B без answer keys. Люди-эксперты не участвовали;
+это опциональный пакет, а не обязательный этап reference protocol. Приватное group mapping
+передавать экспертам нельзя.
 
-Для executable/semantic/behavior рассчитываются парная разница долей, двусторонний точный
-тест Макнимара и 95% percentile cluster bootstrap. Повторная выборка выполняется по целым
-`prompt_id`, включая все их повторы, а не по независимым случаям. Для трёх сравнений рук
-внутри каждой метрики применяется Holm correction. Targets 90/85/85 остаются инженерными
+Для executable/semantic/behavior рассчитываются парная разница долей, точный cluster
+sign-flip permutation p-value и 95% percentile cluster bootstrap. И permutation, и повторная
+выборка выполняются по целым `prompt_id`, включая все их повторы, а не по независимым случаям.
+Case-level McNemar сохраняется как legacy descriptive statistic. Для трёх сравнений рук внутри
+каждой метрики применяется Holm correction. Targets 90/85/85 остаются инженерными
 ориентирами, а не заменой paired effect и доверительного интервала.
 
 `--annotations DIR` создаёт `expert/tasks.csv`, JSONL, отдельные model/simulation artifacts
@@ -491,7 +564,8 @@ executable и 90,28% semantic/behavior; full — 97,22% executable и 90,28% sem
 Full против direct: +94,44 п.п. executable и +87,5 п.п. semantic/behavior. Full против
 typed_no_repair: +1,39 п.п. executable и 0 п.п. semantic/behavior (p=1,0). Отчёт —
 `out/openrouter-ministral8b-ablation-v2.json`; 216 annotation tasks и 141 model artifact —
-`out/openrouter-ministral8b-annotations-v2/`. Независимые эксперты и adjudication ещё не выполнялись.
+`out/openrouter-ministral8b-annotations-v2/`. Экспертная аннотация не выполнялась;
+для reference-based выводов она необязательна, а человеческая согласованность не заявляется.
 
 ## Опциональный GGUF inference
 

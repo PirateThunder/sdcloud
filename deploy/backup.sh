@@ -4,7 +4,8 @@ umask 077
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
-compose=(docker compose -f docker-compose.yml -f docker-compose.production.yml)
+env_file=${SDCLOUD_ENV_FILE:-deploy/production.env}
+compose=(docker compose --env-file "$env_file" -f docker-compose.yml -f docker-compose.production.yml)
 running=$("${compose[@]}" ps --status running --services)
 for service in back-db gen-db; do
   found=0

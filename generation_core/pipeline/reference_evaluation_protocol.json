@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "kind": "reference_based_generation_evaluation",
+  "status": "protocol_definition_no_llm_results",
+  "corpus_path": "pipeline/reference_evaluation_prompts.json",
+  "corpus_scope": "Source-backed formal reference tasks and a synthetic negative control; not free-form semantic validation",
+  "confirmatory_corpus_role": "blind",
+  "arms": [
+    "direct",
+    "direct_bounded_repair",
+    "typed_no_patterns_no_repair",
+    "typed_no_patterns_repair",
+    "pattern_only",
+    "full_hybrid"
+  ],
+  "arm_definitions": {
+    "direct": "One JSON response without ModelBrief, typed plan, pattern library or repair",
+    "direct_bounded_repair": "Direct generation with a shared bounded repair budget for initial-output and model-validation errors",
+    "typed_no_patterns_no_repair": "Multistage typed pipeline with pattern prompt and shortcut disabled; repair budget zero",
+    "typed_no_patterns_repair": "The same no-pattern typed pipeline with bounded repair",
+    "pattern_only": "Validated archetype only; no LLM fallback and no custom numeric substitutions",
+    "full_hybrid": "Typed pipeline with pattern library, deterministic shortcut and bounded repair"
+  },
+  "comparison_pairs": [
+    ["direct", "direct_bounded_repair"],
+    ["direct", "typed_no_patterns_no_repair"],
+    ["typed_no_patterns_no_repair", "typed_no_patterns_repair"],
+    ["pattern_only", "full_hybrid"],
+    ["typed_no_patterns_repair", "full_hybrid"]
+  ],
+  "pair_key": ["prompt_id", "run", "inference_seed"],
+  "runs_per_prompt": 3,
+  "inference_seed": {
+    "base": 2026,
+    "run_offset": "zero-based run index"
+  },
+  "primary_metric": "reference",
+  "secondary_metrics": ["executable", "outcome"],
+  "reference_metrics": [
+    "reference_stock_set_pass",
+    "reference_constant_set_pass",
+    "reference_constants_pass",
+    "reference_initial_pass",
+    "reference_units_pass",
+    "reference_derivative_pass",
+    "reference_time_pass",
+    "reference_trajectory_pass"
+  ],
+  "reference_trajectory": {
+    "method": "dop853",
+    "rtol": 1e-10,
+    "atol": 1e-12,
+    "comparison": "Linear interpolation to the reference grid; per-case rtol/atol from the frozen corpus"
+  },
+  "negative_control": "reference_pass is true only when the expected error code is matched",
+  "max_repairs": 2,
+  "repair_budget_scope": "Shared across initial-output repair and model-validation repair; direct stage-repair calls count toward the same budget",
+  "cost_reporting": "Report duration and repair rate; do not claim equal token or call budgets without a separate measurement",
+  "alpha": 0.05,
+  "paired_test": "Two-sided exact sign-flip permutation of whole prompt clusters over all assignments",
+  "multiplicity": "Holm adjustment within each metric family across the five protocol comparisons",
+  "interval": {
+    "method": "percentile cluster bootstrap of treatment-minus-baseline difference",
+    "cluster_unit": "prompt_id",
+    "samples": 10000,
+    "confidence_level": 0.95,
+    "seed": 2026
+  },
+  "human_evaluation": {
+    "required": false,
+    "status": "not_part_of_reference_protocol",
+    "prohibited_claims": [
+      "Independent expert-rated quality",
+      "Human inter-annotator agreement",
+      "Universal free-form semantic correctness"
+    ]
+  },
+  "rules": [
+    "Freeze prompts, source, model, quantization and inference settings before blind runs",
+    "Do not tune generation or oracles after inspecting blind outputs",
+    "Use identical prompt_id/run/inference_seed pairs for every arm",
+    "Treat repeated runs of one prompt as dependent observations",
+    "Report failures, negative effects and unsupported pattern-only cases",
+    "Do not convert automatic reference checks into claims of independent human judgment",
+    "Do not claim confirmatory improvement from fixture runs"
+  ]
+}

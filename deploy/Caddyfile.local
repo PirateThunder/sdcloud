@@ -1,0 +1,55 @@
+{
+	admin off
+}
+
+(local_security_headers) {
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
+http://localhost {
+	encode zstd gzip
+	import local_security_headers
+
+	@application path /login /chat /chat/* /models /models/* /model-versions /model-versions/*
+	redir @application {$SDCLOUD_LOCAL_APP_ORIGIN}{uri} permanent
+
+	handle /api/* {
+		reverse_proxy back-api:61230
+	}
+
+	handle {
+		reverse_proxy frontend:54733
+	}
+}
+
+http://www.localhost {
+	redir {$SDCLOUD_LOCAL_SITE_ORIGIN}{uri} permanent
+}
+
+http://app.localhost {
+	encode zstd gzip
+	import local_security_headers
+
+	@root path /
+	redir @root /chat
+
+	handle /api/* {
+		reverse_proxy back-api:61230
+	}
+
+	handle {
+		reverse_proxy frontend:54733
+	}
+}
+
+http://api.localhost {
+	encode zstd gzip
+	import local_security_headers
+	reverse_proxy back-api:61230
+}

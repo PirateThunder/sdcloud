@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from pipeline.ablation import run_ablation
+from pipeline.ablation import run_ablation, run_reference_ablation
 from pipeline.direct import generate_direct_model
 from pipeline.evaluation import (
     compare_model_reports,
@@ -13,6 +13,7 @@ from pipeline.evaluation import (
     export_annotation_tasks,
     inter_annotator_agreement,
     paired_metric_comparison,
+    summarize_posthoc_strata,
 )
 from pipeline.exceptions import LLMResponseError, ModelValidationError
 from pipeline.llm import FixtureLLM, OpenAICompatibleLLM, use_inference_seed
@@ -83,6 +84,75 @@ async def test_direct_generation_does_not_repair_invalid_output():
     assert exc_info.value.repair_attempts == 0
 
 
+async def test_direct_bounded_repair_uses_shared_budget():
+    class RepairableDirect:
+        def __init__(self):
+            self.calls = []
+
+        async def chat_json(self, prompt, *, stage, system=None, temperature=0.3, response_schema=None):
+            self.calls.append(stage)
+            response = direct_response()
+            if len(self.calls) == 1:
+                response["variables"][0]["initial"] = None
+            return response
+
+    llm = RepairableDirect()
+    document = await generate_direct_model(
+        GenerationRequest(description="A model"), llm, max_repairs=2
+    )
+    assert llm.calls == ["direct", "direct_repair_1"]
+    assert document.repair_attempts == 1
+    assert document.validation.status == "passed"
+
+
+async def test_reference_ablation_has_six_distinct_arms(tmp_path):
+    llm = FixtureLLM(FIXTURE.with_name("llm_ablation_responses.json"))
+    llm.seed = 2026
+    result = await run_reference_ablation(
+        llm,
+        prompt_ids=["predator_prey_ru"],
+        artifacts_dir=tmp_path / "reference",
+        corpus_role="blind",
+        bootstrap_samples=10000,
+        seed=2026,
+    )
+    assert set(result["arms"]) == {
+        "direct",
+        "direct_bounded_repair",
+        "typed_no_patterns_no_repair",
+        "typed_no_patterns_repair",
+        "pattern_only",
+        "full_hybrid",
+    }
+    assert len(result["comparisons"]) == 10
+    assert result["protocol"]["kind"] == "reference_based_generation_evaluation"
+    assert result["protocol"]["human_evaluation"]["required"] is False
+    assert result["protocol_deviations"] == []
+    assert [
+        result["arms"][arm]["max_repairs"]
+        for arm in (
+            "direct",
+            "direct_bounded_repair",
+            "typed_no_patterns_no_repair",
+            "typed_no_patterns_repair",
+            "pattern_only",
+            "full_hybrid",
+        )
+    ] == [0, 2, 0, 2, 0, 2]
+    assert not (
+        tmp_path / "reference" / "typed_no_patterns_no_repair" /
+        "predator_prey_ru-run-1" / "pattern.json"
+    ).exists()
+    assert (
+        tmp_path / "reference" / "pattern_only" /
+        "predator_prey_ru-run-1" / "pattern.json"
+    ).exists()
+    assert (
+        tmp_path / "reference" / "full_hybrid" /
+        "predator_prey_ru-run-1" / "pattern.json"
+    ).exists()
+
+
 async def test_ablation_runs_paired_arms_and_preserves_protocol(tmp_path):
     llm = FixtureLLM(FIXTURE.with_name("llm_ablation_responses.json"))
     llm.seed = 41
@@ -150,6 +220,10 @@ def test_paired_comparison_uses_prompt_clusters_and_exact_discordance():
     assert first["difference"] == pytest.approx(1 / 3)
     assert first["discordant"] == {"treatment_only": 2, "baseline_only": 0}
     assert first["mcnemar_exact_pvalue"] == 0.5
+    assert first["cluster_permutation"]["pvalue"] == 1.0
+    assert first["cluster_permutation"]["assignments"] == 8
+    assert first["cluster_permutation"]["extreme_assignments"] == 8
+    assert first["cluster_permutation"] == second["cluster_permutation"]
     assert first["cluster_bootstrap"]["difference_ci95"] == second["cluster_bootstrap"]["difference_ci95"]
 
 
@@ -197,6 +271,8 @@ def test_model_comparison_uses_matching_modes_and_allows_only_model_change():
     )
     assert full["difference"] == 0.5
     assert "mcnemar_holm_pvalue" in full
+    assert full["cluster_permutation_holm_pvalue"] == 1.0
+    assert result["inference"]["primary_pvalue"] == "cluster_permutation_holm_pvalue"
 
 
 def test_ablation_comparisons_include_multiplicity_correction():
@@ -208,7 +284,36 @@ def test_ablation_comparisons_include_multiplicity_correction():
     result = compare_report_sets(reports, metrics=("behavior",), bootstrap_samples=20)
     assert len(result) == 3
     assert all("mcnemar_holm_pvalue" in item for item in result)
+    assert all(item["cluster_permutation_holm_pvalue"] == 1.0 for item in result)
     assert all(item["warning"].startswith("One prompt") for item in result)
+
+
+def test_posthoc_stratification_is_descriptive_and_checks_coverage():
+    reports = {
+        "model": {
+            "kind": "llm_ablation",
+            "corpus_sha256": "corpus",
+            "arms": {
+                "typed_no_repair": synthetic_report(
+                    "typed_no_repair", {"archetype_case": [False, True], "ode_case": [False, False]}
+                ),
+                "full": synthetic_report(
+                    "full", {"archetype_case": [True, True], "ode_case": [True, False]}
+                ),
+            },
+        }
+    }
+    prompts = [{"id": "archetype_case"}, {"id": "ode_case"}]
+    strata = {"archetype_case": "archetype", "ode_case": "explicit_ode"}
+    result = summarize_posthoc_strata(reports, prompts, strata)
+    assert result["status"] == "post_hoc_descriptive_not_confirmatory"
+    typed = result["models"]["model"]["arms"]["typed_no_repair"]
+    full = result["models"]["model"]["arms"]["full"]
+    assert typed["archetype"]["metrics"]["behavior"] == {"successes": 1, "rate": 0.5}
+    assert full["explicit_ode"]["metrics"]["behavior"] == {"successes": 1, "rate": 0.5}
+    assert full["explicit_ode"]["pattern_shortcut_cases"] == 0
+    with pytest.raises(ValueError, match="cover every corpus prompt"):
+        summarize_posthoc_strata(reports, prompts, {"archetype_case": "archetype"})
 
 
 def annotation_report(mode, *, executable=True):

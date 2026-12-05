@@ -1,0 +1,27 @@
+\section{Discussion}
+
+The results support a system-level interpretation. The hybrid pipeline combines multistage prompting, ModelBrief, ComponentPlan, pattern guidance, deterministic builders, and validation. Direct-to-typed and direct-to-full comparisons alter all of these components together. They do not isolate a unique causal contribution of typed IR. Likewise, the low direct rates reflect a specific one-shot JSON task with a 4096-token output limit, not a universal estimate of what an LLM can achieve with best-of-N sampling, iterative prompting, or a larger call budget.
+
+Repair has a measurable benefit in the two local Qwen configurations but not in the Ministral series. The absence of improvement on archetype prompts further narrows the claim: repair corrected formal and component errors, but did not overcome an incorrect archetype route or recover the missing Van der Pol mechanism. A validator can reject an incorrect model, while a repair loop is not guaranteed to infer the intended scientific mechanism.
+
+The pattern analysis is equally important. A large share of archetype success is produced deterministically. This is a legitimate design choice, but it means that aggregate model scores must not be described as pure LLM generation quality. The useful distinction is between recognizing a supported archetype, preserving an explicit formal specification, and generating a new mechanism from an open-ended description.
+
+The local 30B-A3B configuration passes the chosen point-estimate targets, but its advantage over 8B is not statistically significant. The appropriate conclusion is not that the checkpoints are equivalent, but that the current corpus does not establish a difference. Dense-versus-MoE architecture, latency, and memory should be discussed separately from parameter count.
+
+\section{Limitations and future work}
+
+First, the controlled corpus contains 24 prompt clusters, not 72 independent subject-matter tasks per arm. Repetition measures variability but does not provide domain diversity. The post-hoc strata were defined after seeing the series and require a new protocol for confirmatory use.
+
+Second, automatic semantic and behavior oracles do not replace independent expert evaluation for arbitrary natural-language descriptions. No human inter-annotator agreement or expert-rated quality is claimed. LLM-as-a-judge output is not used as a substitute for human assessment.
+
+Third, there is no budget-matched direct+repair, best-of-N, or DAVID baseline in the reported experiments. A stronger comparative study should add direct generation with a shared repair budget, typed generation without pattern prompts or shortcut, pattern-only generation, and a full hybrid arm on the same frozen source and prompt/seed pairs. A source-backed reference protocol with objective structural and trajectory metrics has been implemented for that purpose, but no real-LLM outcomes from that protocol are reported here.
+
+Fourth, the results apply to specific checkpoints, quantization, runtime, prompts, and corpus. They do not establish universal robustness across domains or a parameter-count scaling law. A future evaluation of generator changes requires a fresh frozen corpus and a paired predecessor-versus-current comparison, rather than comparing percentages obtained on different corpora.
+
+Finally, large raw artifacts are kept separate from the source repository. A submission should deposit the corpus, prompts, compact manifests, raw reports, and representative failure artifacts in a persistent supplementary archive. No secrets or private API keys are included in these artifacts.
+
+\section{Conclusion}
+
+We presented a hybrid pipeline for generating system dynamics models from text using typed intermediate representations, deterministic construction, archetype support, validation, and bounded repair. On the evaluated corpus, the full pipeline substantially outperformed the one-shot baseline in automatic executable, semantic, and behavior checks. Bounded repair improved the local Qwen configurations, but its effect depended on the model and task type. No statistically significant advantage of 30B-A3B over 8B was found.
+
+The main lesson is not simply that a particular pipeline achieved a particular percentage. It is that constrained generation becomes more scientifically interpretable when the contributions of the LLM, deterministic pattern library, validators, and repair are measured separately. The approach is suitable for reproducible prototyping, while open-ended semantic correctness remains an explicit limitation.

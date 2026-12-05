@@ -21,6 +21,7 @@ CASE_METRICS = {
     "finite": "finite",
     "full_horizon": "full_horizon",
     "graph": "graph_pass",
+    "reference": "reference_pass",
 }
 DEFAULT_COMPARISONS = (
     ("direct", "typed_no_repair"),
@@ -152,10 +153,29 @@ def paired_metric_comparison(
             "seed": seed,
             "difference_ci95": [float(lower), float(upper)],
         },
+        "cluster_permutation": _exact_cluster_permutation(by_prompt),
     }
     if len(prompt_ids) < 2:
         result["warning"] = "One prompt cluster: the interval cannot estimate between-prompt variability."
     return result
+
+
+def _apply_cluster_holm(
+    comparisons: Sequence[dict[str, Any]], metrics: Sequence[str]
+) -> None:
+    for metric in metrics:
+        family = sorted(
+            (item for item in comparisons if item["metric"] == metric),
+            key=lambda item: item["cluster_permutation"]["pvalue"],
+        )
+        previous = 0.0
+        for rank, item in enumerate(family):
+            adjusted = min(
+                1.0,
+                (len(family) - rank) * item["cluster_permutation"]["pvalue"],
+            )
+            previous = max(previous, adjusted)
+            item["cluster_permutation_holm_pvalue"] = previous
 
 
 def compare_report_sets(
@@ -164,9 +184,10 @@ def compare_report_sets(
     metrics: Sequence[str] = ("executable", "semantic", "behavior"),
     bootstrap_samples: int = 10_000,
     seed: int = 2026,
+    comparison_pairs: Sequence[tuple[str, str]] = DEFAULT_COMPARISONS,
 ) -> list[dict[str, Any]]:
     comparisons = []
-    for comparison_index, (baseline_name, treatment_name) in enumerate(DEFAULT_COMPARISONS):
+    for comparison_index, (baseline_name, treatment_name) in enumerate(comparison_pairs):
         if baseline_name not in reports or treatment_name not in reports:
             raise ValueError(f"missing ablation arms: {baseline_name}, {treatment_name}")
         for metric_index, metric in enumerate(metrics):
@@ -193,6 +214,7 @@ def compare_report_sets(
             )
             previous = max(previous, adjusted)
             item["mcnemar_holm_pvalue"] = previous
+    _apply_cluster_holm(comparisons, metrics)
     return comparisons
 
 
@@ -237,9 +259,15 @@ def compare_model_reports(
             adjusted = min(1.0, (len(family) - rank) * item["mcnemar_exact_pvalue"])
             previous = max(previous, adjusted)
             item["mcnemar_holm_pvalue"] = previous
+    _apply_cluster_holm(comparisons, metrics)
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "kind": "paired_model_comparison",
+        "inference": {
+            "primary_pvalue": "cluster_permutation_holm_pvalue",
+            "cluster_unit": "prompt_id",
+            "case_level_mcnemar": "legacy_descriptive_only_not_cluster_independent",
+        },
         "baseline_model": baseline.get("model"),
         "treatment_model": treatment.get("model"),
         "corpus_sha256": baseline.get("corpus_sha256"),
@@ -247,6 +275,124 @@ def compare_model_reports(
         "protocol_sha256": baseline.get("protocol_sha256"),
         "corpus_role": baseline.get("protocol", {}).get("corpus_role"),
         "comparisons": comparisons,
+    }
+
+
+def _exact_cluster_permutation(
+    by_prompt: Mapping[str, list[tuple[int, int]]],
+) -> dict[str, Any]:
+    cluster_sums = [
+        sum(treatment - baseline for baseline, treatment in pairs)
+        for _, pairs in sorted(by_prompt.items())
+    ]
+    observed = sum(cluster_sums)
+    distribution = {0: 1}
+    for cluster_sum in cluster_sums:
+        updated: dict[int, int] = {}
+        for statistic, count in distribution.items():
+            for sign in (-1, 1):
+                permuted = statistic + sign * cluster_sum
+                updated[permuted] = updated.get(permuted, 0) + count
+        distribution = updated
+    assignments = 2 ** len(cluster_sums)
+    extreme = sum(
+        count
+        for statistic, count in distribution.items()
+        if abs(statistic) >= abs(observed)
+    )
+    return {
+        "method": "exact_cluster_sign_flip_permutation",
+        "cluster_unit": "prompt_id",
+        "test_statistic": "sum_of_paired_differences",
+        "alternative": "two_sided_absolute_statistic",
+        "clusters": len(cluster_sums),
+        "assignments": assignments,
+        "extreme_assignments": extreme,
+        "pvalue": extreme / assignments,
+    }
+
+
+def summarize_posthoc_strata(
+    reports: Mapping[str, Mapping[str, Any]],
+    prompts: Sequence[Mapping[str, Any]],
+    prompt_strata: Mapping[str, str],
+) -> dict[str, Any]:
+    prompt_ids = {str(prompt["id"]) for prompt in prompts}
+    if set(prompt_strata) != prompt_ids:
+        raise ValueError("post-hoc strata must cover every corpus prompt exactly once")
+    corpus_hashes = {
+        str(report.get("corpus_sha256")) for report in reports.values()
+    }
+    if len(corpus_hashes) != 1:
+        raise ValueError("post-hoc stratification requires one shared corpus")
+    ordered_strata = ["archetype", "explicit_ode", "other_components"]
+    ordered_strata.extend(sorted(set(prompt_strata.values()) - set(ordered_strata)))
+    models = {}
+    for label, report in reports.items():
+        if report.get("kind") != "llm_ablation":
+            raise ValueError("post-hoc stratification requires llm_ablation reports")
+        arms = {}
+        reference_keys = None
+        for arm, benchmark in report["arms"].items():
+            cases = _case_index(benchmark)
+            if reference_keys is None:
+                reference_keys = set(cases)
+            elif set(cases) != reference_keys:
+                raise ValueError("post-hoc stratification requires identical arm cases")
+            if any(prompt_id not in prompt_strata for prompt_id, _ in cases):
+                raise ValueError("benchmark contains a prompt absent from the strata")
+            grouped = {
+                stratum: [case for case in cases.values() if prompt_strata[case["prompt_id"]] == stratum]
+                for stratum in ordered_strata
+            }
+            arms[arm] = {}
+            for stratum, stratum_cases in grouped.items():
+                if not stratum_cases:
+                    continue
+                shortcut_cases = 0
+                for case in stratum_cases:
+                    artifacts = case.get("artifacts")
+                    if (
+                        arm != "direct"
+                        and artifacts
+                        and (Path(artifacts) / "pattern.json").is_file()
+                    ):
+                        shortcut_cases += 1
+                metrics = {
+                    metric: {
+                        "successes": sum(bool(case[field]) for case in stratum_cases),
+                        "rate": sum(bool(case[field]) for case in stratum_cases) / len(stratum_cases),
+                    }
+                    for metric, field in CASE_METRICS.items()
+                    if metric in {"executable", "semantic", "behavior"}
+                }
+                evaluated_matches = [
+                    case for case in stratum_cases if case.get("pattern_match") is not None
+                ]
+                arms[arm][stratum] = {
+                    "cases": len(stratum_cases),
+                    "pattern_shortcut_cases": shortcut_cases,
+                    "pattern_match_evaluated": len(evaluated_matches),
+                    "pattern_match_successes": sum(
+                        bool(case["pattern_match"]) for case in evaluated_matches
+                    ),
+                    "metrics": metrics,
+                }
+        models[label] = {
+            "provider": report.get("provider"),
+            "model": report.get("model"),
+            "pipeline_sha256": report.get("pipeline_sha256"),
+            "protocol_sha256": report.get("protocol_sha256"),
+            "arms": arms,
+        }
+    return {
+        "schema_version": "1.0",
+        "kind": "posthoc_stratified_analysis",
+        "status": "post_hoc_descriptive_not_confirmatory",
+        "corpus_sha256": next(iter(corpus_hashes)),
+        "cluster_unit": "prompt_id",
+        "pattern_shortcut_evidence": "pattern.json artifact in a non-direct generation case",
+        "models": models,
     }
 
 

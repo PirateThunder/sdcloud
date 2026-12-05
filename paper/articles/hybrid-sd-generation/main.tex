@@ -1,0 +1,56 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[english]{babel}
+\usepackage[a4paper,left=25mm,right=20mm,top=22mm,bottom=22mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{url}
+\def\UrlBreaks{\do\.\do\_\do\/\do\-}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  citecolor=blue!50!black,
+  urlcolor=blue!60!black,
+  pdftitle={Hybrid Constrained Generation of System Dynamics Models from Text with Bounded Repair},
+  pdfauthor={Ilya Khakimov}
+]{hyperref}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\path{#1}}
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=6mm,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=7mm,itemsep=2pt,topsep=3pt}
+\lstset{basicstyle=\small\ttfamily,breaklines=true,frame=single}
+
+\title{Hybrid Constrained Generation of System Dynamics Models\\from Text with Bounded Repair}
+\author{Ilya Khakimov\\ITMO University\\Saint Petersburg, Russia}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/method}
+\input{sections/evaluation}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/reproducibility}
+\input{references}
+\end{document}

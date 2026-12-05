@@ -46,7 +46,7 @@ Controlled серии 8B и 30B-A3B выполнены последовател�
         Docker digest & {\scriptsize\ttfamily sha256:5bb779a449a18d8f\allowbreak 4333e9814e88774634\allowbreak 2fe555c528f5eabc92b2\allowbreak 093e32673a} \\
         Pipeline SHA-256 & {\scriptsize\ttfamily cfc09986bc008ec746\allowbreak 28ff54efeff4a1bcc3\allowbreak 19611601c52962f8e0fcd\allowbreak 77c844e} \\
         Контекст / max output & 8192 / 4096 токенов \\
-        Sampling & temperature 0,3; top\_k 40; top\_p 0,95; min\_p 0,05 \\
+        Sampling defaults & temperature 0,3; top\_k 40; top\_p 0,95; min\_p 0,05 \\
         Inference seeds & $2026+r$, где $r=0,1,2$ --- индекс повтора \\
         Reasoning format & none \\
         Structured output & Полные JSON Schema; ComponentPlan --- JSON-only \\
@@ -57,6 +57,8 @@ Controlled серии 8B и 30B-A3B выполнены последовател�
         \bottomrule
     \end{tabularx}
 \end{table}
+
+Температура 0,3 является серверным default, а не единым значением для всех обращений. Фактические stage overrides совпадают в обеих сериях: direct --- 0,2; brief и components --- 0,1; variables и equations --- 0,2; repair --- 0,1. При pattern shortcut LLM-вызов не выполняется, поэтому sampling к такому результату не относится.
 
 \begin{table}[H]
     \centering

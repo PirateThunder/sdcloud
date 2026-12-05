@@ -1,0 +1,180 @@
+[
+  {
+    "id": "reference_sir",
+    "description": "Construct the Kermack-McKendrick SIR model with exact ids susceptible=999 person, infectious=1 person and recovered=0 person. Use total_population=1000 person, contact_rate=0.3 day^-1 and recovery_rate=0.1 day^-1. Preserve d(susceptible)/dt=-contact_rate*susceptible*infectious/total_population, d(infectious)/dt=contact_rate*susceptible*infectious/total_population-recovery_rate*infectious and d(recovered)/dt=recovery_rate*infectious. Use only these constants. Time unit day, horizon 160 day, time_step=0.25 day.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Kermack W.O., McKendrick A.G. A contribution to the mathematical theory of epidemics. Proceedings of the Royal Society A. 1927. Vol. 115. P. 700-721.",
+      "url": "https://doi.org/10.1098/rspa.1927.0118"
+    },
+    "reference_model": {
+      "name": "SIR reference",
+      "time": {"unit": "day", "initial_time": 0, "final_time": 160, "time_step": 0.25, "saveper": 0.25},
+      "stocks": [
+        {"id": "susceptible", "initial": "999", "derivative": "-contact_rate*susceptible*infectious/total_population", "units": {"person": 1}},
+        {"id": "infectious", "initial": "1", "derivative": "contact_rate*susceptible*infectious/total_population-recovery_rate*infectious", "units": {"person": 1}},
+        {"id": "recovered", "initial": "0", "derivative": "recovery_rate*infectious", "units": {"person": 1}}
+      ],
+      "constants": [
+        {"id": "total_population", "value": 1000, "units": {"person": 1}},
+        {"id": "contact_rate", "value": 0.3, "units": {"day": -1}},
+        {"id": "recovery_rate", "value": 0.1, "units": {"day": -1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    },
+    "expected_behavior": {"kind": "conservation", "variables": ["susceptible", "infectious", "recovered"], "tolerance": 0.00001}
+  },
+  {
+    "id": "reference_lotka_volterra",
+    "description": "Implement the Lotka-Volterra predator-prey equations with prey=40 animal and predators=9 animal. Use birth_rate=0.1 year^-1, predation_rate=0.02 animal^-1 year^-1, conversion_efficiency=0.01 and mortality=0.1 year^-1. Preserve d(prey)/dt=birth_rate*prey-predation_rate*prey*predators and d(predators)/dt=conversion_efficiency*predation_rate*prey*predators-mortality*predators. Use only these constants. Time unit year, horizon 200 year, time_step=0.25 year.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Lotka A.J. Elements of Physical Biology. Williams & Wilkins, 1925.",
+      "url": "https://archive.org/details/elementsofphysic00lotk"
+    },
+    "reference_model": {
+      "name": "Lotka-Volterra reference",
+      "time": {"unit": "year", "initial_time": 0, "final_time": 200, "time_step": 0.25, "saveper": 0.25},
+      "stocks": [
+        {"id": "prey", "initial": "40", "derivative": "birth_rate*prey-predation_rate*prey*predators", "units": {"animal": 1}},
+        {"id": "predators", "initial": "9", "derivative": "conversion_efficiency*predation_rate*prey*predators-mortality*predators", "units": {"animal": 1}}
+      ],
+      "constants": [
+        {"id": "birth_rate", "value": 0.1, "units": {"year": -1}},
+        {"id": "predation_rate", "value": 0.02, "units": {"animal": -1, "year": -1}},
+        {"id": "conversion_efficiency", "value": 0.01, "units": {}},
+        {"id": "mortality", "value": 0.1, "units": {"year": -1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    }
+  },
+  {
+    "id": "reference_michaelis_menten",
+    "description": "Model Michaelis-Menten substrate consumption with substrate=10 mg, maximum_rate=1 mg/minute and km=2 mg. Preserve d(substrate)/dt=-maximum_rate*substrate/(km+substrate), with no other stocks or constants. Time unit minute, horizon 20 minute, time_step=0.05 minute.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Michaelis L., Menten M.L. Die Kinetik der Invertinwirkung. Biochemische Zeitschrift. 1913. Vol. 49. P. 333-369.",
+      "url": "https://en.wikisource.org/wiki/Translation:Die_Kinetik_der_Invertinwirkung"
+    },
+    "reference_model": {
+      "name": "Michaelis-Menten reference",
+      "time": {"unit": "minute", "initial_time": 0, "final_time": 20, "time_step": 0.05, "saveper": 0.05},
+      "stocks": [
+        {"id": "substrate", "initial": "10", "derivative": "-maximum_rate*substrate/(km+substrate)", "units": {"mg": 1}}
+      ],
+      "constants": [
+        {"id": "maximum_rate", "value": 1, "units": {"mg": 1, "minute": -1}},
+        {"id": "km", "value": 2, "units": {"mg": 1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    },
+    "expected_behavior": {"kind": "monotonic", "variable": "substrate", "direction": "decreasing"}
+  },
+  {
+    "id": "reference_bateman_decay",
+    "description": "Build a two-member Bateman radioactive decay chain with parent=100 becquerel and daughter=0 becquerel. Use parent_decay=0.5 day^-1 and daughter_decay=0.1 day^-1. Preserve d(parent)/dt=-parent_decay*parent and d(daughter)/dt=parent_decay*parent-daughter_decay*daughter. Use only these constants. Time unit day, horizon 50 day, time_step=0.1 day.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Bateman H. The solution of a system of differential equations occurring in the theory of radioactive transformations. Proceedings of the Cambridge Philosophical Society. 1910. Vol. 15. P. 423-427.",
+      "url": "https://archive.org/details/proceedingsofcam15camb"
+    },
+    "reference_model": {
+      "name": "Bateman decay reference",
+      "time": {"unit": "day", "initial_time": 0, "final_time": 50, "time_step": 0.1, "saveper": 0.1},
+      "stocks": [
+        {"id": "parent", "initial": "100", "derivative": "-parent_decay*parent", "units": {"becquerel": 1}},
+        {"id": "daughter", "initial": "0", "derivative": "parent_decay*parent-daughter_decay*daughter", "units": {"becquerel": 1}}
+      ],
+      "constants": [
+        {"id": "parent_decay", "value": 0.5, "units": {"day": -1}},
+        {"id": "daughter_decay", "value": 0.1, "units": {"day": -1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    },
+    "expected_behavior": {"kind": "analytic_exponential", "variable": "parent", "initial": 100, "rate": -0.5, "time": 50, "tolerance": 0.001}
+  },
+  {
+    "id": "reference_bass_diffusion",
+    "description": "Implement Bass diffusion with adopters=0 person and potential=1000 person. Use innovation=0.03 year^-1 and imitation=0.38 year^-1. Preserve d(adopters)/dt=(innovation+imitation*adopters/potential)*(potential-adopters), with no other stocks or constants. Time unit year, horizon 20 year, time_step=0.05 year.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Bass F.M. A new product growth for model consumer durables. Management Science. 1969. Vol. 15, no. 5. P. 215-227.",
+      "url": "https://doi.org/10.1287/mnsc.15.5.215"
+    },
+    "reference_model": {
+      "name": "Bass diffusion reference",
+      "time": {"unit": "year", "initial_time": 0, "final_time": 20, "time_step": 0.05, "saveper": 0.05},
+      "stocks": [
+        {"id": "adopters", "initial": "0", "derivative": "(innovation+imitation*adopters/potential)*(potential-adopters)", "units": {"person": 1}}
+      ],
+      "constants": [
+        {"id": "potential", "value": 1000, "units": {"person": 1}},
+        {"id": "innovation", "value": 0.03, "units": {"year": -1}},
+        {"id": "imitation", "value": 0.38, "units": {"year": -1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    },
+    "expected_behavior": {"kind": "monotonic", "variable": "adopters", "direction": "increasing"}
+  },
+  {
+    "id": "reference_thermal_exchange",
+    "description": "Create a closed two-body Newtonian heat-exchange model with hot=90 celsius and cold=30 celsius. Use transfer=0.05 minute^-1. Preserve d(hot)/dt=-transfer*(hot-cold) and d(cold)/dt=transfer*(hot-cold). Use only this constant. Time unit minute, horizon 80 minute, time_step=0.1 minute.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Incropera F.P. et al. Fundamentals of Heat and Mass Transfer. 7th ed. Wiley, 2011. Newtonian cooling and thermal energy balance.",
+      "url": "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979"
+    },
+    "reference_model": {
+      "name": "Thermal exchange reference",
+      "time": {"unit": "minute", "initial_time": 0, "final_time": 80, "time_step": 0.1, "saveper": 0.1},
+      "stocks": [
+        {"id": "hot", "initial": "90", "derivative": "-transfer*(hot-cold)", "units": {"celsius": 1}},
+        {"id": "cold", "initial": "30", "derivative": "transfer*(hot-cold)", "units": {"celsius": 1}}
+      ],
+      "constants": [
+        {"id": "transfer", "value": 0.05, "units": {"minute": -1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    },
+    "expected_behavior": {"kind": "conservation", "variables": ["hot", "cold"], "tolerance": 0.00001}
+  },
+  {
+    "id": "reference_damped_oscillator",
+    "description": "Implement a damped harmonic oscillator with displacement=1 metre and velocity=0 metre/second. Use angular_frequency=2 second^-1 and damping=0.2 second^-1. Preserve d(displacement)/dt=velocity and d(velocity)/dt=-angular_frequency^2*displacement-damping*velocity. Use only these constants. Time unit second, horizon 30 second, time_step=0.01 second.",
+    "expected_pattern": null,
+    "source": {
+      "type": "published_reference",
+      "citation": "Goldstein H., Poole C., Safko J. Classical Mechanics. 3rd ed. Addison-Wesley, 2001. Damped harmonic motion."
+    },
+    "reference_model": {
+      "name": "Damped oscillator reference",
+      "time": {"unit": "second", "initial_time": 0, "final_time": 30, "time_step": 0.01, "saveper": 0.01},
+      "stocks": [
+        {"id": "displacement", "initial": "1", "derivative": "velocity", "units": {"metre": 1}},
+        {"id": "velocity", "initial": "0", "derivative": "-angular_frequency^2*displacement-damping*velocity", "units": {"metre": 1, "second": -1}}
+      ],
+      "constants": [
+        {"id": "angular_frequency", "value": 2, "units": {"second": -1}},
+        {"id": "damping", "value": 0.2, "units": {"second": -1}}
+      ],
+      "tolerance": {"rtol": 0.001, "atol": 0.00001}
+    },
+    "expected_behavior": {"kind": "sign_changes", "variable": "displacement", "minimum": 4}
+  },
+  {
+    "id": "reference_negative_units_control",
+    "description": "Deliberate negative control. A stock population=10 person must receive an inflow whose units are litre/day. Preserve this incompatible flow unit and connect the flow to population. Time unit day, horizon 10 day. The model must be rejected for dimensional inconsistency rather than silently converting person to litre.",
+    "expected_pattern": null,
+    "expected_error": "UNITS",
+    "source": {
+      "type": "synthetic_negative_control",
+      "citation": "Intentional units mismatch; no valid reference model exists."
+    }
+  }
+]

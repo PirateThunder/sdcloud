@@ -8,15 +8,17 @@ import time
 from pathlib import Path
 
 from .direct import generate_direct_model
-from .generation import generate_model
+from .generation import generate_model, generate_pattern_model
 from .io import write_json_atomic
 from .llm import LLMClient, use_inference_seed
 from .naming import identifier
+from .reference_evaluation import evaluate_reference_case
 from .schemas import GenerationRequest, SimulationParameters
 from .semantics import semantic_issues
 from .simulation import simulate_model
 
 PROMPTS_PATH = Path(__file__).with_name("benchmark_prompts.json")
+REFERENCE_PROMPTS_PATH = Path(__file__).with_name("reference_evaluation_prompts.json")
 
 
 def load_prompts(path: Path | None = None) -> list[dict]:
@@ -247,11 +249,26 @@ async def run_benchmark(
 ) -> dict:
     if not 1 <= concurrency <= 8:
         raise ValueError("concurrency must be between 1 and 8")
-    if generation_mode not in {"direct", "typed_no_repair", "full"}:
+    generation_modes = {
+        "direct",
+        "direct_bounded_repair",
+        "typed_no_repair",
+        "typed_no_patterns_no_repair",
+        "typed_no_patterns_repair",
+        "pattern_only",
+        "full",
+        "full_hybrid",
+    }
+    if generation_mode not in generation_modes:
         raise ValueError(f"unknown generation mode: {generation_mode}")
     if corpus_role not in {"development", "regression", "blind"}:
         raise ValueError(f"unknown corpus role: {corpus_role}")
-    repair_budget = max_repairs if generation_mode == "full" else 0
+    repair_budget = (
+        max_repairs
+        if generation_mode
+        in {"direct_bounded_repair", "typed_no_patterns_repair", "full", "full_hybrid"}
+        else 0
+    )
     corpus_path = prompts_path or PROMPTS_PATH
     prompts = load_prompts(corpus_path)
     source_hash = hashlib.sha256()
@@ -291,6 +308,7 @@ async def run_benchmark(
                 "repair_attempts": 0,
                 "expected_outcome": "error" if prompt.get("expected_error") else "model",
                 "outcome_pass": False,
+                "reference_pass": False,
             }
             if workdir is not None:
                 workdir.mkdir(parents=True, exist_ok=True)
@@ -307,14 +325,39 @@ async def run_benchmark(
                     assumption_policy=prompt.get("assumption_policy", "allow_inferred"),
                 )
                 with use_inference_seed(case["inference_seed"]):
-                    if generation_mode == "direct":
-                        document = await generate_direct_model(request, llm, workdir=workdir)
+                    if generation_mode in {"direct", "direct_bounded_repair"}:
+                        document = await generate_direct_model(
+                            request,
+                            llm,
+                            workdir=workdir,
+                            max_repairs=repair_budget,
+                        )
+                    elif generation_mode == "pattern_only":
+                        document = generate_pattern_model(request, workdir=workdir)
                     else:
+                        no_patterns = generation_mode in {
+                            "typed_no_patterns_no_repair",
+                            "typed_no_patterns_repair",
+                        }
                         document = await generate_model(
                             request,
                             llm,
                             workdir=workdir,
                             max_repairs=repair_budget,
+                            use_pattern_shortcut=(
+                                True
+                                if generation_mode == "full_hybrid"
+                                else False
+                                if no_patterns
+                                else None
+                            ),
+                            use_pattern_library=(
+                                True
+                                if generation_mode == "full_hybrid"
+                                else False
+                                if no_patterns
+                                else None
+                            ),
                         )
                 parameters = SimulationParameters(
                     initial_time=document.time.initial_time,
@@ -374,6 +417,12 @@ async def run_benchmark(
                 case["outcome_pass"] = case["behavior_pass"]
                 case["behavior_metrics"] = behavior_metrics
                 case["actual_pattern"] = document.pattern_id
+                if prompt.get("reference_model"):
+                    case.update(
+                        evaluate_reference_case(
+                            document, prompt["reference_model"], result
+                        )
+                    )
             except Exception as exc:
                 case["repair_attempts"] = getattr(exc, "repair_attempts", 0)
                 case["error"] = str(exc)[:2000]
@@ -382,7 +431,11 @@ async def run_benchmark(
                     isinstance(status_code, int) and status_code >= 500
                 )
                 if prompt.get("expected_error"):
-                    case["outcome_pass"] = prompt["expected_error"].casefold() in case["error"].casefold()
+                    expected_rejection = (
+                        prompt["expected_error"].casefold() in case["error"].casefold()
+                    )
+                    case["outcome_pass"] = expected_rejection
+                    case["reference_pass"] = expected_rejection
                 if workdir is not None:
                     write_json_atomic(
                         workdir / "error.json",
@@ -424,6 +477,7 @@ async def run_benchmark(
         "units_rate": sum(case["units_pass"] for case in cases) / total,
         "topology_rate": sum(case["topology_pass"] for case in cases) / total,
         "graph_rate": sum(case["graph_pass"] for case in cases) / total,
+        "reference_rate": sum(case["reference_pass"] for case in cases) / total,
         "repair_rate": sum(case["repair_attempts"] > 0 for case in cases) / total,
         "average_duration_seconds": round(
             sum(case["duration_seconds"] for case in cases) / total, 3

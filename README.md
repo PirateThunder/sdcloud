@@ -16,8 +16,10 @@ calibration и экспорт в открытые форматы.
   условные и scheduled flows, очереди, задержки и полиномиальные ODE с выводом units.
 - Opt-in lexical RAG на проверенных ComponentPlan-примерах, без vector DB; по умолчанию выключен.
 - Controlled evaluation: direct baseline, typed pipeline без repair и полный pipeline;
-  парная статистика с учётом prompt clusters, blind expert export и Cohen's kappa.
-  Протокол и offline fixture описаны в [generation_core/README](generation_core/README.md).
+  парная статистика с учётом prompt clusters. Отдельный reference protocol проверяет
+  структуру, ОДУ, units, коэффициенты и траектории без обязательной экспертной разметки.
+  Blind expert export остаётся необязательным расширением для открытых описаний.
+  Протоколы и offline fixtures описаны в [generation_core/README](generation_core/README.md).
 - Stocks, flows, auxiliaries, constants, typed AST, проверка units и топологии.
 - Контекстный чат: вопросы о модели, уточнения и изменения текущей версии.
 - CLD/SFD, поиск петель обратной связи и просмотр уравнений в LaTeX.
@@ -44,9 +46,21 @@ calibration и экспорт в открытые форматы.
   манифест controlled ablation локальной 8B: 216 случаев и парная статистика.
 - [evaluation/controlled-local-qwen3-30b.json](evaluation/controlled-local-qwen3-30b.json) —
   аналогичная серия Qwen3-30B-A3B-Q4_K_M на том же pipeline и corpus.
+- [evaluation/controlled-local-qwen3-model-cluster-reanalysis.json](evaluation/controlled-local-qwen3-model-cluster-reanalysis.json) —
+  парное сравнение 8B/30B с точной cluster sign-flip permutation; различия full
+  pipeline статистически не значимы. Независимая экспертная разметка не проводилась
+  и не требуется для объективного reference-based протокола.
+- [evaluation/posthoc-stratified-analysis.json](evaluation/posthoc-stratified-analysis.json) —
+  описательный post-hoc анализ archetype / явные ОДУ / components и pattern shortcut;
+  не новый controlled benchmark. Исходные strata и checksums —
+  [posthoc-strata-v1.json](evaluation/posthoc-strata-v1.json) и
+  [methodological-reanalysis.sha256](evaluation/methodological-reanalysis.sha256).
+- [evaluation/reference-protocol-fixture-smoke.json](evaluation/reference-protocol-fixture-smoke.json) —
+  source-backed reference protocol, шесть ветвей и offline fixture smoke без LLM/GPU;
+  не содержит результатов качества реальной модели.
 - [evaluation/controlled-local-qwen3-model-comparison.json](evaluation/controlled-local-qwen3-model-comparison.json) —
-  парное сравнение 8B/30B; различия full pipeline статистически не значимы.
-  Независимая экспертная разметка ещё не проведена.
+  историческая case-level McNemar статистика; для выводов используются новые
+  `cluster_permutation_holm_pvalue` из cluster reanalysis.
 - [evaluation/release-0.6.2.json](evaluation/release-0.6.2.json) — релизный манифест:
   archives, hardening, expert handoff, production smoke и внешние блокеры.
 - [evaluation/post-benchmark-hardening.json](evaluation/post-benchmark-hardening.json) —
@@ -56,6 +70,9 @@ calibration и экспорт в открытые форматы.
   контрольные суммы архивов владельца и публичного экспертного пакета.
 - [paper/main.tex](paper/main.tex) — исходники магистерской работы в LaTeX;
   собранные PDF и локальные инструменты не коммитятся.
+- [paper/articles/hybrid-sd-generation/main.tex](paper/articles/hybrid-sd-generation/main.tex) —
+  англоязычная статья о hybrid constrained generation и bounded repair на controlled
+  results. PDF собирается в `build/main.pdf`; каталог `build/` исключён из Git.
 
 ## Архитектура
 
@@ -116,6 +133,29 @@ curl http://127.0.0.1:61231/ready   # backend
 Откройте **http://127.0.0.1:56556**. В локальном режиме
 `BACK_EMAIL_DEV_CODE=1` код входа возвращается в ответе запроса OTP и показывается
 в интерфейсе; SMTP для разработки не обязателен. Не включайте этот режим в production.
+
+### Локальный деплой с поддоменами
+
+`docker-compose.local.yml` добавляет HTTP-only Caddy по образцу production-маршрутизации.
+Прямые порты разработки сохраняются, а единый вход использует порт 8080:
+
+```bash
+deploy/check-local.sh
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
+```
+
+| Адрес | Назначение |
+|---|---|
+| `http://localhost:8080` | Лендинг |
+| `http://app.localhost:8080` | Кабинет; `/` ведёт на `/chat` |
+| `http://api.localhost:8080/ready` | Backend readiness |
+| `http://www.localhost:8080` | Редирект на лендинг |
+
+Поддомены `.localhost` обычно резолвятся в loopback автоматически; иначе добавьте
+`app.localhost`, `api.localhost` и `www.localhost` с адресом `127.0.0.1` в hosts.
+`LOCAL_HTTP_PORT` меняет внешний порт; при его смене также обновите локальные origins
+в `BACK_CORS_ORIGINS`. Для остановки этого варианта используйте оба `-f` из команды
+запуска и `down` без `-v`, чтобы не удалить базы.
 
 Полезные команды:
 
@@ -205,42 +245,69 @@ production-сервер frontend. Backend и generation_core при этом д�
 
 ## Конфигурация и секреты
 
-- Корневой `.env` — источник конфигурации для Docker Compose. Он исключён из Git.
+- Корневой `.env` — источник локальной конфигурации для Docker Compose. Он исключён из Git.
+- `deploy/production.env` — отдельный источник production-конфигурации; шаблон —
+  `deploy/production.env.example`. Реальный файл также исключён из Git и Docker context.
 - Не помещайте ключи OpenRouter, SMTP-пароли и production-секреты в `.env.example`,
-  Dockerfile, исходники или журнал.
+  `deploy/production.env.example`, Dockerfile, исходники или журнал.
 - `SERV_API_KEY` защищает внутренний generation_core API; backend получает то же
   значение через `BACK_GENERATOR_API_KEY` в Compose.
 - Для настоящей отправки писем настройте `BACK_SMTP_*`; иначе используйте только
   локальный dev-режим OTP.
 - `work/`, `work_api/`, `out/`, результаты тестов и локальные симуляции не коммитятся.
 
-## Production profile
+## Production: sdcloudai.fun
 
-Отдельный `docker-compose.production.yml` добавляет Caddy с автоматическим HTTPS,
-healthchecks, resource limits и log rotation. Внутренние API остаются на loopback;
-наружу выставляются только HTTP/HTTPS proxy. Dev OTP отключён, backend требует
-непустые JWT/OTP secrets, SMTP host и sender.
+`docker-compose.production.yml` добавляет Caddy с автоматическим HTTPS, healthchecks,
+resource limits и log rotation. Dev OTP отключён, backend требует непустые JWT/OTP
+secrets, SMTP host и sender. Наружу доступны только порты 80/443; `gen-api` остаётся
+внутренним сервисом и не имеет публичного поддомена.
 
-1. В `.env` задайте `GEN_DB_PASSWORD`, `BACK_DB_PASSWORD`, `SERV_API_KEY`,
-   `BACK_JWT_SECRET`, `BACK_OTP_SECRET`, `BACK_ENV=production`,
-   `BACK_EMAIL_DEV_CODE=0`, `SDCLOUD_DOMAIN`, `SDCLOUD_TLS_EMAIL`,
-   `BACK_CORS_ORIGINS=https://<домен>` и `BACK_SMTP_*`.
-2. Для OpenRouter задайте `LLM_PROVIDER=openrouter` и `OPENROUTER_API_KEY`.
-   Для local provider вместо этого настройте `LOCAL_LLM_BASE_URL` и
-   `LOCAL_LLM_MODEL`; preflight проверит выбранный вариант.
-3. Настройте DNS домена на сервер и откройте порты 80/443. Не помещайте реальные
-   секреты в `.env.example`, Git или журнал.
-4. Выполните проверку без запуска сервисов и без ACME-запросов:
+Маршрутизация `deploy/Caddyfile`:
+
+| Домен | Назначение |
+|---|---|
+| `sdcloudai.fun` | Лендинг; `/login`, `/chat`, `/models` ведут на app-поддомен |
+| `www.sdcloudai.fun` | Постоянный редирект на apex |
+| `app.sdcloudai.fun` | Email/OTP и рабочее пространство; `/` ведёт на `/chat` |
+| `api.sdcloudai.fun` | Backend API; production OpenAPI/docs отключены |
+
+Перед запуском создайте A-записи для `sdcloudai.fun`, `www.sdcloudai.fun`,
+`app.sdcloudai.fun` и `api.sdcloudai.fun` на IP VPS. При использовании IPv6 также
+нужны корректные AAAA-записи. Откройте 80/443, не публикуйте PostgreSQL и Redis.
+
+1. Создайте защищённый production env-файл:
+
+```bash
+cp deploy/production.env.example deploy/production.env
+chmod 600 deploy/production.env
+```
+
+2. Заполните все пароли и секреты, `SDCLOUD_TLS_EMAIL` и `BACK_SMTP_*`. Для OpenRouter
+   нужны `LLM_PROVIDER=openrouter` и `OPENROUTER_API_KEY`. Домены и CORS уже заданы
+   в шаблоне; при изменении `deploy/Caddyfile` их нужно изменить согласованно.
+3. Выполните preflight без запуска сервисов и ACME-запросов, затем поднимите стек:
 
 ```bash
 deploy/check-production.sh
-docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d
+docker compose --env-file deploy/production.env \
+  -f docker-compose.yml -f docker-compose.production.yml up --build -d
+docker compose --env-file deploy/production.env \
+  -f docker-compose.yml -f docker-compose.production.yml ps
 ```
 
-Caddy получает и обновляет TLS-сертификаты автоматически после корректной настройки
-DNS. Его образ закреплён версией и multi-architecture digest; при необходимости
-`CADDY_IMAGE` можно переопределить. `HTTP_BIND_ADDRESS`, `HTTPS_BIND_ADDRESS`,
-`HTTP_PORT` и `HTTPS_PORT` настраиваются через `.env`.
+Caddy автоматически выпускает и продлевает сертификаты после корректной настройки DNS.
+После изменения Caddyfile нужно пересоздать proxy, поскольку файл примонтирован в контейнер:
+
+```bash
+docker compose --env-file deploy/production.env \
+  -f docker-compose.yml -f docker-compose.production.yml \
+  up -d --force-recreate proxy
+```
+
+Обновление стенда выполняется повторным `up --build -d` после `git pull`. Перед обновлением
+сделайте backup. Если env-файл находится в другом месте, передайте его путь через
+`SDCLOUD_ENV_FILE` скриптам и через `--env-file` Docker Compose.
 
 Резервное копирование обеих PostgreSQL-баз:
 
@@ -250,12 +317,12 @@ deploy/backup.sh
 ```
 
 Скрипт создаёт timestamped custom-format dumps и SHA-256 в `backups/` (gitignored),
-не удаляя старые копии. Секреты в dumps не включаются отдельным файлом; храните
-резервную конфигурацию `.env` независимо и защищённо. Восстановление проверяйте на
-отдельном окружении перед production-заменой.
+не удаляя старые копии. Храните копии и `deploy/production.env` независимо и защищённо.
+Восстановление проверяйте на отдельном окружении перед production-заменой.
 
 Реальный внешний deployment, DNS/ACME и SMTP-доставка в этом репозитории не
-выполнялись. Проверены preflight и изолированный локальный production-config smoke.
+выполнялись. Проверены оба preflight, production frontend build и изолированный
+local Compose smoke: лендинг, redirects, API readiness, OTP verify и refresh-cookie.
 
 ## Текущие ограничения
 
@@ -297,7 +364,8 @@ deploy/backup.sh
   **98,61% executable, 90,28% semantic и 88,89% behavior** (216 случаев), а full 8B —
   94,44%/87,50%/84,72%. Парная разница 30B − 8B не статистически значима: для behavior
   +4,17 п.п., CI [−1,39; 11,11], Holm p=1,0. Это сравнение dense 8B и MoE 30B-A3B,
-  а не изолированный эффект размера. Независимая экспертная разметка ещё не проведена.
+  а не изолированный эффект размера. Человеческая разметка не использовалась;
+  reference-based выводы не требуют её и не заявляют свободную семантическую оценку.
   После 30B evaluation-сервер и monitor остановлены, временные контейнеры удалены.
 - Редактор CLD/SFD и автоматическая симуляция после каждой генерации не входят
   в текущую версию.

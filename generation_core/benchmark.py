@@ -3,7 +3,7 @@ import asyncio
 import os
 from pathlib import Path
 
-from pipeline.ablation import run_ablation
+from pipeline.ablation import run_ablation, run_reference_ablation
 from pipeline.benchmark import run_benchmark
 from pipeline.evaluation import export_annotation_tasks
 from pipeline.io import write_json_atomic
@@ -21,7 +21,18 @@ async def main() -> int:
     parser.add_argument("--max-repairs", type=int, default=2)
     parser.add_argument(
         "--mode",
-        choices=("direct", "typed_no_repair", "full", "ablation"),
+        choices=(
+            "direct",
+            "direct_bounded_repair",
+            "typed_no_repair",
+            "typed_no_patterns_no_repair",
+            "typed_no_patterns_repair",
+            "pattern_only",
+            "full",
+            "full_hybrid",
+            "ablation",
+            "reference_ablation",
+        ),
         default="full",
     )
     parser.add_argument(
@@ -36,7 +47,11 @@ async def main() -> int:
     parser.add_argument("--artifacts-dir", type=Path, default=None)
     args = parser.parse_args()
     output = args.output or Path(
-        "out/ablation.json" if args.mode == "ablation" else "out/benchmark.json"
+        "out/reference-ablation.json"
+        if args.mode == "reference_ablation"
+        else "out/ablation.json"
+        if args.mode == "ablation"
+        else "out/benchmark.json"
     )
     if args.annotations is not None and (
         args.mode != "ablation" or args.artifacts_dir is None
@@ -60,6 +75,13 @@ async def main() -> int:
                 bootstrap_samples=args.bootstrap_samples,
                 seed=args.seed,
             )
+        elif args.mode == "reference_ablation":
+            result = await run_reference_ablation(
+                llm,
+                **common,
+                bootstrap_samples=args.bootstrap_samples,
+                seed=args.seed,
+            )
         else:
             result = await run_benchmark(llm, generation_mode=args.mode, **common)
         model = (
@@ -69,7 +91,7 @@ async def main() -> int:
         )
         result["provider"] = args.provider
         result["model"] = model if args.provider != "fixture" else None
-        if args.mode != "ablation":
+        if args.mode not in {"ablation", "reference_ablation"}:
             result["llm_settings"] = {
                 field: getattr(llm, field, None)
                 for field in (
@@ -90,21 +112,29 @@ async def main() -> int:
                 seed=args.seed,
             )
         write_json_atomic(output, result)
-        if args.mode == "ablation":
+        if args.mode in {"ablation", "reference_ablation"}:
             for arm, report in result["arms"].items():
-                print(
-                    f"{arm}: cases={report['cases']}, "
-                    f"executable={report['executable_rate']:.1%}, "
-                    f"semantic={report['semantic_rate']:.1%}, "
-                    f"behavior={report['behavior_rate']:.1%}"
-                )
+                if args.mode == "reference_ablation":
+                    print(
+                        f"{arm}: cases={report['cases']}, "
+                        f"executable={report['executable_rate']:.1%}, "
+                        f"reference={report['reference_rate']:.1%}"
+                    )
+                else:
+                    print(
+                        f"{arm}: cases={report['cases']}, "
+                        f"executable={report['executable_rate']:.1%}, "
+                        f"semantic={report['semantic_rate']:.1%}, "
+                        f"behavior={report['behavior_rate']:.1%}"
+                    )
         else:
             print(
                 f"benchmark: cases={result['cases']}, "
                 f"executable={result['executable_rate']:.1%}, "
                 f"semantic={result['semantic_rate']:.1%}, "
                 f"behavior={result['behavior_rate']:.1%}, "
-                f"finite={result['finite_rate']:.1%}"
+                f"finite={result['finite_rate']:.1%}, "
+                f"reference={result['reference_rate']:.1%}"
             )
         print(f"output={output}")
         return 0

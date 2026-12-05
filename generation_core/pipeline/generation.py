@@ -1206,17 +1206,40 @@ def _complete_document(
     return document
 
 
+def generate_pattern_model(
+    request: GenerationRequest, *, workdir: Path | None = None
+) -> ModelDocument:
+    validate_description_scope(request.description)
+    direct = _pattern_document_for_description(
+        select_pattern(_description(request)), request.description
+    )
+    if direct is None:
+        raise ModelValidationError(
+            "PATTERN_NOT_SUPPORTED: no validated archetype matches without custom values"
+        )
+    _save_stage(workdir, "pattern", direct.model_dump(mode="json"))
+    return _complete_document(direct, workdir=workdir)
+
+
 async def generate_model(
     request: GenerationRequest,
     llm: LLMClient,
     *,
     workdir: Path | None = None,
     max_repairs: int | None = None,
+    use_pattern_shortcut: bool | None = None,
+    use_pattern_library: bool | None = None,
 ) -> ModelDocument:
     from .routing import generate_with_routing
 
     return await generate_with_routing(
-        llm, _generate_model_once, request, workdir=workdir, max_repairs=max_repairs
+        llm,
+        _generate_model_once,
+        request,
+        workdir=workdir,
+        max_repairs=max_repairs,
+        use_pattern_shortcut=use_pattern_shortcut,
+        use_pattern_library=use_pattern_library,
     )
 
 
@@ -1226,14 +1249,21 @@ async def _generate_model_once(
     *,
     workdir: Path | None = None,
     max_repairs: int | None = None,
+    use_pattern_shortcut: bool | None = None,
+    use_pattern_library: bool | None = None,
 ) -> ModelDocument:
     validate_description_scope(request.description)
     repairs = max_repairs if max_repairs is not None else int(os.environ.get("LLM_MAX_REPAIRS", "3"))
     budget = _RepairBudget(max(0, min(repairs, 3)))
     description = _description(request)
-    pattern = select_pattern(description)
+    pattern = select_pattern(description) if use_pattern_library is not False else None
     pattern_text = pattern_prompt(pattern)
-    if request.base_model is None and _flag("LLM_PATTERN_SHORTCUT", False):
+    shortcut_enabled = (
+        _flag("LLM_PATTERN_SHORTCUT", False)
+        if use_pattern_shortcut is None
+        else use_pattern_shortcut
+    ) and use_pattern_library is not False
+    if request.base_model is None and shortcut_enabled:
         direct = _pattern_document_for_description(pattern, request.description)
         if direct is not None:
             _save_stage(workdir, "pattern", direct.model_dump(mode="json"))

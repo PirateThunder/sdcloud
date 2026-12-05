@@ -8,6 +8,7 @@ x-production-logging: &production-logging
 services:
   gen-api:
     environment:
+      SERV_ENVIRONMENT: production
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       LLM_FIXTURE_PATH: ""
       SERV_API_KEY: ${SERV_API_KEY:?set SERV_API_KEY}
@@ -21,8 +22,14 @@ services:
 
   gen-worker:
     environment:
+      SERV_ENVIRONMENT: production
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       LLM_FIXTURE_PATH: ""
+      SERV_WORKER_CONCURRENCY: ${SERV_WORKER_CONCURRENCY:-1}
+
+  gen-watchdog:
+    environment:
+      SERV_ENVIRONMENT: production
 
   back-api:
     environment:
@@ -49,6 +56,21 @@ services:
     pids_limit: 128
     <<: *production-logging
 
+  back-worker:
+    environment:
+      BACK_ENV: production
+      BACK_EMAIL_DEV_CODE: "0"
+
+  back-watchdog:
+    environment:
+      BACK_ENV: production
+      BACK_EMAIL_DEV_CODE: "0"
+
+  back-scheduler:
+    environment:
+      BACK_ENV: production
+      BACK_EMAIL_DEV_CODE: "0"
+
   frontend:
     build:
       args:
@@ -69,7 +91,6 @@ services:
   proxy:
     image: ${CADDY_IMAGE:-caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d}
     environment:
-      SDCLOUD_DOMAIN: ${SDCLOUD_DOMAIN:?set SDCLOUD_DOMAIN}
       SDCLOUD_TLS_EMAIL: ${SDCLOUD_TLS_EMAIL:?set SDCLOUD_TLS_EMAIL}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -101,5 +122,15 @@ services:
     <<: *production-logging
 
 volumes:
+  back_pg:
+    name: sdcloud-production-back-pg
+  back_redis:
+    name: sdcloud-production-back-redis
+  gen_pg:
+    name: sdcloud-production-gen-pg
+  gen_work:
+    name: sdcloud-production-gen-work
   caddy_data:
+    name: sdcloud-production-caddy-data
   caddy_config:
+    name: sdcloud-production-caddy-config

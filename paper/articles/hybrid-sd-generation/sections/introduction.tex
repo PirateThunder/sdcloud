@@ -1,0 +1,24 @@
+\section{Introduction}
+
+System dynamics (SD) represents dynamic processes through stocks, flows, feedback loops, and differential equations \cite{forrester1961,sterman2000}. Building a model requires more than naming variables: a researcher must choose boundaries, determine flow directions, assign initial values and units, and ensure that the resulting behavior is compatible with the intended hypothesis. A formally executable model can still encode an incorrect mechanism.
+
+Large language models (LLMs) are attractive intermediaries between textual hypotheses and formal models, but their probabilistic outputs may contain missing variables, malformed structures, incompatible units, or inconsistent equations. Few-shot prompting and structured output reduce some errors but do not establish scientific validity. SD validation traditionally distinguishes structural, dimensional, and behavioral checks \cite{barlas1996}. This distinction motivates a generation process in which an LLM proposes an interpretation while deterministic software controls the representation and verifies its properties.
+
+This article investigates a hybrid pipeline that combines an LLM-generated ModelBrief and ComponentPlan, typed components, deterministic builders, an archetype library, and bounded repair. It does not treat direct LLM-generated Python as trusted code. Instead, all expressions pass through a restricted abstract syntax tree (AST), canonical validation, and a smoke simulation. The archetype library is included explicitly in the evaluated system; its contribution is not misattributed to the language model.
+
+We address three research questions:
+\begin{enumerate}
+  \item How does the complete hybrid pipeline affect executable, automatic semantic, and behavior outcomes relative to a one-shot direct baseline?
+  \item What is the paired effect of bounded repair, both overall and across archetype, explicit-ODE, and other component tasks?
+  \item How do the measured outcomes and latency differ between local Qwen3-8B and Qwen3-30B-A3B under the same runtime and pairing protocol?
+\end{enumerate}
+
+The main contributions are:
+\begin{itemize}
+  \item a hybrid text-to-SD pipeline with typed intermediate representations and deterministic construction;
+  \item a bounded repair mechanism driven by structured validation diagnostics;
+  \item a controlled evaluation with frozen prompts, matched inference seeds, prompt-cluster confidence intervals, exact cluster-permutation tests, and multiplicity correction;
+  \item an explicit attribution analysis showing where the deterministic pattern library, rather than open-ended LLM interpretation, determines the result.
+\end{itemize}
+
+The evaluation is deliberately narrower than a claim of universal text-to-model competence. It uses automatic oracles and a specific frozen corpus, does not claim independent human assessment, and does not identify a pure parameter-count effect from two architecturally different checkpoints.

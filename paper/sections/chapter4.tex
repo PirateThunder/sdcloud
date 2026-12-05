@@ -13,7 +13,7 @@
     \item какая доля внешних Vensim-моделей корректно импортируется и воспроизводится.
 \end{itemize}
 
-Гипотезы H1--H3 из введения проверяются отдельным controlled ablation: прямой LLM $\rightarrow$ typed builder без repair $\rightarrow$ полный pipeline. Такие парные серии выполнены для Ministral-8B-2512, локальной Qwen3-8B-Q4\_K\_M и Qwen3-30B-A3B-Q4\_K\_M на одном frozen corpus. Эффект оценивается относительно измеренного baseline для каждой конфигурации, а не предполагается без сравнения. Локальные Qwen3 дополнительно сравниваются между собой на одинаковых prompt/run/seed. Результаты не обобщаются автоматически на другие модели или предметные области.
+RQ1--RQ3 исследуются controlled ablation: прямой LLM $\rightarrow$ typed/pattern pipeline без repair $\rightarrow$ полный pipeline. Такие парные серии выполнены для Ministral-8B-2512, локальной Qwen3-8B-Q4\_K\_M и Qwen3-30B-A3B-Q4\_K\_M на одном frozen corpus. Сравнение direct с промежуточной ветвью оценивает совокупный эффект multistage prompting, ModelBrief, ComponentPlan, pattern library и deterministic builders, а не изолированный эффект typed IR. RQ4 проверяется отдельным импортом Vensim без LLM. Результаты не обобщаются автоматически на другие модели или предметные области.
 
 \section{Наборы данных и метрики}
 
@@ -30,6 +30,10 @@
 
 Дополнительный robustness corpus содержит 17 описаний: русские и английские примеры, шестистадийная ODE-сеть, задержки, очереди, переключение расхода и пять ожидаемых отказов. После первого прогона были исправлены конкретные проблемы нормализации, поэтому полный повторный результат этого corpus не рассматривается как независимый.
 
+Controlled corpus содержит 24 описания: восемь качественных archetype-задач с ожидаемым \codeid{expected_pattern}, 11 задач с явно записанными ОДУ и коэффициентами и пять остальных component-задач. Эта стратификация определена отдельным файлом \codeid{evaluation/posthoc-strata-v1.json} после анализа серий. Она не меняет frozen corpus и служит для описательного post-hoc анализа, а не для подтверждающей проверки заранее заданных гипотез.
+
+Автоматический semantic pass для non-direct archetype включает совпадение \codeid{document.pattern_id} с ожидаемым archetype, rule-based semantic checks, units, topology и graph checks. Поэтому он не является независимой человеческой оценкой смысловой правильности. У direct отсутствие pattern ID само по себе не считается ошибкой, поскольку direct не получает библиотеку archetypes; это различие учитывается при интерпретации baseline.
+
 Для пропорции успехов $p=k/n$ приводится доля и, где это уместно, 95\% интервал Уилсона:
 
 \begin{equation}
@@ -37,7 +41,7 @@
     \label{eq:wilson}
 \end{equation}
 
-Интервал не учитывает дополнительную зависимость повторов одного prompt. Для последующего blind evaluation требуется cluster-aware анализ или paired test с учётом описания.
+Интервал Уилсона не учитывает зависимость повторов одного prompt. Основной пересчёт paired inference выполнен точным cluster sign-flip permutation test: baseline и treatment меняются местами целиком внутри каждого prompt, а все его повторы сохраняются в одном кластере. Используются все $2^{24}$ вариантов перестановки, абсолютная сумма paired differences как статистика и Holm correction. Доверительные интервалы получены cluster bootstrap по prompt ID. Прежний case-level exact McNemar сохранён в исторических отчётах, но не используется как основной вывод из-за зависимости повторов.
 
 \section{Результаты локальной 30B}
 
@@ -150,7 +154,7 @@ Composition включает один случай, где stock принима�
     \end{tabular}
 \end{table}
 
-Full по сравнению с direct даёт +94,44 п.п. executable и +87,5 п.п. semantic/behavior. Это подтверждает вклад typed pipeline, а не эффективность одношаговой генерации. Вклад repair ограничен: +1,39 п.п. executable и 0 п.п. semantic/behavior; парный тест Макнимара с поправкой Holm даёт $p=1,0$. Следовательно, отдельный эффект repair не продемонстрирован.
+Full по сравнению с direct даёт +94,44 п.п. executable и +87,5 п.п. semantic/behavior. Это подтверждает вклад гибридного typed/pattern pipeline на выбранном one-shot baseline, а не изолированный эффект typed IR. Для direct $\rightarrow$ full Holm-adjusted cluster permutation $p\leq1{,}43\times10^{-6}$ по трём метрикам. Вклад repair ограничен: +1,39 п.п. executable и 0 п.п. semantic/behavior; cluster permutation с поправкой Holm даёт $p=1,0$. Следовательно, отдельный эффект repair не продемонстрирован.
 
 Annotation export содержит 216 заданий и 141 model artifact. Независимые эксперты и adjudication пока не выполнялись, поэтому semantic/behavior метрики остаются автоматическими, а не экспертной оценкой. Сохраняются failure cases: статические archetypes, derivative-topology mismatch и ошибки units.
 
@@ -160,7 +164,7 @@ Annotation export содержит 216 заданий и 141 model artifact. Н�
 \begin{center}
 \scriptsize\ttfamily cfc09986bc008ec74628ff54efeff4a1bcc319611601c52962f8e0fcd77c844e
 \end{center}
-Для каждой ветви выполнено 72 случая; соответствующие prompt/run получили одинаковый inference seed из серии 2026, 2027, 2028. Контекст составил 8192 токена, лимит ответа --- 4096 токена, температура --- 0,3. Протокол нарушений не содержит; инфраструктурные ошибки отсутствуют.
+Для каждой ветви выполнено 72 случая; соответствующие prompt/run получили одинаковый inference seed из серии 2026, 2027, 2028. Контекст составил 8192 токена, лимит ответа --- 4096 токена. Серверный default temperature равен 0,3, но фактические stage overrides составляют 0,2 для direct, 0,1 для brief/components/repair и 0,2 для variables/equations. Протокол нарушений не содержит; инфраструктурные ошибки отсутствуют.
 
 \begin{table}[H]
     \centering
@@ -178,7 +182,7 @@ Annotation export содержит 216 заданий и 141 model artifact. Н�
     \end{tabular}
 \end{table}
 
-Full по сравнению с direct увеличивает executable на 91,67 п.п., semantic на 84,72 п.п. и behavior на 81,94 п.п.; для всех трёх метрик Holm-adjusted $p<10^{-16}$. Однако direct здесь является лишь одношаговой генерацией полного JSON этой конкретной 8B с лимитом 4096 токенов, а не универсальной оценкой возможностей LLM.
+Full по сравнению с direct увеличивает executable на 91,67 п.п., semantic на 84,72 п.п. и behavior на 81,94 п.п.; для всех трёх метрик Holm-adjusted cluster permutation $p\leq1{,}43\times10^{-6}$. Однако direct здесь является лишь одношаговой генерацией полного JSON этой конкретной 8B с лимитом 4096 токенов. Это не budget-matched или best-of-N baseline и не универсальная оценка возможностей LLM.
 
 \begin{table}[H]
     \centering
@@ -189,14 +193,14 @@ Full по сравнению с direct увеличивает executable на 91
         \toprule
         Метрика & Разница, п.п. & 95\% cluster CI, п.п. & Holm $p$ \\
         \midrule
-        Executable & +20,83 & [9,72; 33,33] & 0,000061 \\
-        Semantic & +18,06 & [8,33; 30,56] & 0,000244 \\
-        Behavior & +16,67 & [8,33; 26,39] & 0,000488 \\
+        Executable & +20,83 & [9,72; 33,33] & 0,001953 \\
+        Semantic & +18,06 & [8,33; 30,56] & 0,003906 \\
+        Behavior & +16,67 & [8,33; 26,39] & 0,003906 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-В каждом сравнении full и typed без repair 15, 13 и 12 случаев соответственно улучшились после repair и ни один не ухудшился. Repair использовался в 19 из 72 случаев (26,39\%). Этот результат отличается от нулевого эффекта repair у Ministral, поэтому вклад компонента рассматривается как зависящий от модели и конфигурации, а не как универсальная константа.
+В таблице приведены Holm-adjusted p-values точного cluster sign-flip permutation test. В каждом сравнении full и typed без repair 15, 13 и 12 случаев соответственно улучшились после repair и ни один не ухудшился. Repair использовался в 19 из 72 случаев (26,39\%). Этот результат отличается от нулевого эффекта repair у Ministral, поэтому вклад компонента рассматривается как зависящий от модели и конфигурации, а не как универсальная константа.
 
 Инженерные пороги executable 90\% и semantic 85\% пройдены, но behavior 61/72 = 84,72\% формально ниже 85\% на 0,28 п.п.; для прохождения требовалось 62 успешных случая. Порог не переопределялся после просмотра результата.
 
@@ -210,7 +214,7 @@ Full по сравнению с direct увеличивает executable на 91
 \begin{center}
 \scriptsize\ttfamily cfc09986bc008ec746\allowbreak 28ff54efeff4a1bcc3\allowbreak 19611601c52962f8e0fcd\allowbreak 77c844e
 \end{center}
-Для каждого prompt/run сохранены inference seeds 2026--2028, context 8192, output limit 4096, temperature 0,3 и concurrency 1. Генератор между сериями не изменялся.
+Для каждого prompt/run сохранены inference seeds 2026--2028, context 8192, output limit 4096 и concurrency 1. Температуры по стадиям совпадают с серией 8B: 0,2 для direct, 0,1 для brief/components/repair и 0,2 для variables/equations при серверном default 0,3. Генератор между сериями не изменялся.
 
 \begin{table}[H]
     \centering
@@ -230,13 +234,13 @@ Full по сравнению с direct увеличивает executable на 91
 
 Full прошёл инженерные пороги 90/85/85\%: 71/72 executable, 65/72 semantic и 64/72 behavior. Repair использовался в 15 из 72 случаев (20,83\%). Graph pass также составил 71/72, поэтому отдельный справочный target graph = 100\% не достигнут. Infrastructure errors и protocol deviations отсутствуют.
 
-Full по сравнению с typed без repair увеличивает executable на 20,83 п.п. (95\% cluster CI [9,72; 33,33], Holm $p=0{,}000061$), semantic на 19,44 п.п. (CI [8,33; 31,94], $p=0{,}000122$) и behavior на 19,44 п.п. (CI [8,33; 31,94], $p=0{,}000122$). Улучшились соответственно 15, 14 и 14 пар, ухудшившихся пар нет. Относительно direct полный pipeline даёт +97,22 п.п. executable, +88,89 п.п. semantic и +87,5 п.п. behavior; все три Holm-adjusted $p<10^{-18}$. Как и для 8B, direct остаётся специфическим одношаговым baseline, а не универсальной оценкой возможностей checkpoint.
+Full по сравнению с typed без repair увеличивает executable на 20,83 п.п. (95\% cluster CI [9,72; 33,33], Holm cluster permutation $p=0{,}00390625$), semantic на 19,44 п.п. (CI [8,33; 31,94], $p=0{,}0078125$) и behavior на 19,44 п.п. (CI [8,33; 31,94], $p=0{,}0078125$). Улучшились соответственно 15, 14 и 14 пар, ухудшившихся пар нет. Относительно direct полный pipeline даёт +97,22 п.п. executable, +88,89 п.п. semantic и +87,5 п.п. behavior; все три Holm-adjusted cluster permutation $p\leq1{,}43\times10^{-6}$. Как и для 8B, direct остаётся специфическим одношаговым baseline, а не budget-matched или универсальной оценкой возможностей checkpoint.
 
 Средняя длительность full у 30B-A3B составила 16,532 с против 30,988 с у 8B на том же GPU/runtime при concurrency 1. Это описательное наблюдение для конкретной MoE-модели; статистический тест latency не проводился, а общее число параметров не равно числу активных параметров на токен.
 
 В full остались восемь behavior failures. Managed forest трижды выбрал \codeid{logistic_growth} вместо \codeid{renewable_resource}. Три relaxation cycle не воспроизвели требуемый Van der Pol archetype или ожидаемое релаксационное поведение. В одном parcel service буфер завершил симуляцию на $-2$ вместо 0. Единственный non-executable full case --- short infusion с конфликтом идентификаторов \codeid{Clearance_flow_coefficient} и \codeid{Clearance_flow} после repair. Эти случаи сохранены как ограничения, а не как новые правила подстройки к уже раскрытому corpus.
 
-Проверены все 216 case/\allowbreak prompt artifacts и 128 model/\allowbreak simulation комплектов; SHA-256 локального и удалённого raw report совпали. Сформирован отдельный пакет из 216 blind-заданий, но независимая экспертная разметка остаётся следующим этапом.
+Проверены все 216 case/\allowbreak prompt artifacts и 128 model/\allowbreak simulation комплектов; SHA-256 локального и удалённого raw report совпали. Сформирован отдельный пакет из 216 blind-заданий. Он сохранён как необязательное расширение для открытой семантической оценки; в текущей работе человеческие оценки не используются.
 
 \section{Парное сравнение локальных 8B и 30B-A3B}
 
@@ -258,9 +262,85 @@ Full по сравнению с typed без repair увеличивает execu
     \end{tabular}
 \end{table}
 
-Для executable четыре пары улучшились и одна ухудшилась (exact McNemar $p=0{,}375$ до correction), для semantic --- три и одна ($p=0{,}625$), для behavior --- пять и две ($p=0{,}453125$). Все доверительные интервалы включают ноль, а после Holm correction $p=1{,}0$. Следовательно, 30B-A3B проходит заранее заданные инженерные пороги, но статистически значимое преимущество над 8B на этом corpus не продемонстрировано. Обратное утверждение об эквивалентности моделей также не следует: интервалы допускают как отрицательный, так и положительный эффект.
+Для executable четыре пары улучшились и одна ухудшилась (cluster permutation $p=0{,}5$ до correction), для semantic --- три и одна ($p=0{,}75$), для behavior --- пять и две ($p=0{,}5$). Все доверительные интервалы включают ноль, а после Holm correction $p=1{,}0$. Следовательно, 30B-A3B проходит заранее заданные инженерные пороги, но статистически значимое преимущество над 8B на этом corpus не продемонстрировано. Обратное утверждение об эквивалентности моделей также не следует: интервалы допускают как отрицательный, так и положительный эффект.
 
 Кроме того, Qwen3-8B является dense checkpoint, а Qwen3-30B-A3B --- mixture-of-experts. Они различаются не только общим числом параметров, поэтому серия сравнивает два практических варианта локального inference, но не идентифицирует изолированный scaling law. Для более сильного вывода нужны новые независимые описания и заранее зафиксированный протокол; подстройка под текущий corpus недопустима.
+
+\section{Post-hoc стратификация и атрибуция результата}
+
+После основных серий результаты разделены на archetype, явные ОДУ и остальные component-задачи. Разбиение зафиксировано в \codeid{evaluation/posthoc-strata-v1.json}, а расчёт --- в \codeid{evaluation/posthoc-stratified-analysis.json}. Это описательный post-hoc анализ сохранённых artifacts без новых LLM- или GPU-запусков, а не заранее зарегистрированное сравнение.
+
+\begin{table}[H]
+    \centering
+    \caption{Full-pipeline behavior по типам заданий}
+    \label{tab:posthoc-behavior-strata}
+    \small
+    \begin{tabular}{lccc}
+        \toprule
+        Модель & Archetype, 24 & Явные ОДУ, 33 & Components, 15 \\
+        \midrule
+        Ministral-8B & 18/24 (75\%) & 33/33 (100\%) & 14/15 (93,33\%) \\
+        Qwen3-8B & 18/24 (75\%) & 30/33 (90,91\%) & 13/15 (86,67\%) \\
+        Qwen3-30B-A3B & 18/24 (75\%) & 33/33 (100\%) & 13/15 (86,67\%) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+В typed без repair все три модели также получили 18/24 behavior на archetype. Следовательно, repair не изменил ни одного archetype-результата в этих сериях: его прирост относится к явным ОДУ и component-задачам. Для явных ОДУ typed/full дал соответственно 33/33 и 33/33 у Ministral, 22/33 и 30/33 у Qwen3-8B, 24/33 и 33/33 у Qwen3-30B-A3B. Для остальных components --- 14/15 и 14/15, 9/15 и 13/15, 8/15 и 13/15 соответственно.
+
+В 21 из 24 archetype-случаев каждой non-direct ветви каждой модели присутствует \codeid{pattern.json}: результат построен deterministic pattern shortcut без LLM. Direct не использует библиотеку. Семь качественных описаний распознаны как известный archetype, включая неверно выбранный \codeid{logistic_growth} для managed forest. Оставшиеся три описания Van der Pol не использовали shortcut и не прошли behavior. Одинаковые 18/24 поэтому не доказывают одинаковую способность LLM к открытой интерпретации: они преимущественно отражают общую детерминированную библиотеку и повторяющийся routing error.
+
+Сводные проценты смешивают разные задачи и не должны скрывать эту структуру. Высокие результаты на явных ОДУ характеризуют сохранение формальной спецификации, а не свободный переход от неформального описания к уравнениям. Для изоляции вклада typed IR, pattern library и repair потребуются отдельные ветви без shortcut, direct с сопоставимым repair/budget и новый независимый corpus.
+
+\section{Reference-based протокол без обязательной аннотации}
+
+Чтобы оценка не зависела от субъективного выбора рецензента, сформирован отдельный corpus \codeid{pipeline/reference_evaluation\_prompts.json}. Каждая положительная задача содержит текстовую спецификацию, ссылку на опубликованный источник уравнений, канонический reference ModelDocument и численные допуски. Источники уравнений независимы от реализации, однако преобразование их в prompts и oracles выполнено в проекте; corpus поэтому называется source-backed, а не внешним independently curated benchmark.
+
+\begin{table}[H]
+    \centering
+    \caption{Состав reference corpus}
+    \label{tab:reference-corpus}
+    \small
+    \begin{tabularx}{\textwidth}{L{3.2cm}L{5cm}X}
+        \toprule
+        Задача & Источник & Объективная проверка \\
+        \midrule
+        SIR & Kermack и McKendrick \cite{kermack1927sir} & Три ОДУ, коэффициенты, units и сохранение населения \\
+        Lotka--Volterra & Lotka \cite{lotka1925physical} & Две нелинейные ОДУ и траектории predator/prey \\
+        Michaelis--Menten & Michaelis и Menten \cite{michaelis1913kinetik} & Нелинейное убывание substrate и reference trajectory \\
+        Bateman chain & Bateman \cite{bateman1910solution} & Двухступенчатый распад и аналитическая экспонента parent \\
+        Bass diffusion & Bass \cite{bass1969growth} & Коэффициенты innovation/imitation и монотонность adopters \\
+        Теплообмен & Incropera и др. \cite{incropera2011heat} & Две ОДУ, равновесие и сохранение суммы температур \\
+        Осциллятор & Goldstein и др. \cite{goldstein2001mechanics} & Связанные displacement/velocity и смены знака \\
+        Negative control & Синтетическая контрольная задача & Требуется именно отказ UNITS, а не другая ошибка \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Структурная метрика проверяет наборы stocks/constants, точные коэффициенты и начальные значения, units, time horizon и численную эквивалентность производных. Траектория сравнивается с DOP853-эталоном на единой сетке по формуле (\ref{eq:reference-trajectory}). Основная метрика \codeid{reference_pass} истинна только при совместном прохождении структуры и траектории. Для negative control она заменяется точным совпадением ожидаемого кода отказа. Такой протокол не нуждается в человеческой оценке, но и не выдаёт автоматические проверки за доказательство свободной семантической правильности.
+
+\begin{table}[H]
+    \centering
+    \caption{Ветви reference-based ablation}
+    \label{tab:reference-ablation-arms}
+    \small
+    \begin{tabularx}{\textwidth}{L{4.8cm}L{3.4cm}X}
+        \toprule
+        Ветвь & Pattern library & Repair \\
+        \midrule
+        \codeid{direct} & Отключена & Нет \\
+        \codeid{direct_bounded_repair} & Отключена & Общий budget 2 для исходного ответа и модели \\
+        \codeid{typed_no_patterns_no_repair} & Prompt и shortcut отключены & Нет \\
+        \codeid{typed_no_patterns_repair} & Prompt и shortcut отключены & Budget 2 \\
+        \codeid{pattern_only} & Только validated archetype & Нет; нет LLM fallback \\
+        \codeid{full_hybrid} & Включены prompt и shortcut & Budget 2 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Протокол содержит пять заранее определённых парных сравнений: direct с direct+repair; direct с typed без patterns; typed без patterns без repair и с repair; pattern-only с full hybrid; typed+repair без patterns с full hybrid. Для \codeid{reference} и \codeid{executable} используются точная cluster sign-flip permutation, cluster bootstrap CI и Holm correction внутри семейства из пяти сравнений. Сравнение typed-ветвей по-прежнему включает multistage ModelBrief и ComponentPlan, поэтому не названо чистым доказательством одного представления.
+
+На момент работы реальные LLM по этому протоколу не запускались, поэтому новые проценты качества отсутствуют. Все семь reference-моделей прошли self-check структуры и численного воспроизведения. Fixture E2E выполнил 8 заданий в шести ветвях и сохранил 48 case artifacts без infrastructure errors. Его reference rates равны нулю, поскольку fixture намеренно возвращает нерелевантные canned-модели. Это проверка framework, а не оценка LLM. Fixture не имеет inference seed, что сохранено как protocol deviation и не скрывается. Манифест --- \codeid{evaluation/reference-protocol-fixture-smoke.json}.
 
 \section{Post-benchmark deterministic hardening}
 
@@ -312,32 +392,34 @@ Rössler исследован отдельно. Основной float64 Euler �
 
 \section{Ограничения исследования}
 
-Во-первых, acceptance-наборы использовались для итеративной разработки и поэтому отражают regression-устойчивость. Отдельный corpus из 24 описаний был заморожен до controlled ablation Ministral и локальных Qwen3; после анализа его результатов последующие изменения метода потребуют нового unseen corpus. Ни regression, ни один blind corpus не доказывают универсальную генерацию в произвольной предметной области.
+Во-первых, acceptance-наборы использовались для итеративной разработки и поэтому отражают regression-устойчивость. Отдельный corpus из 24 описаний был заморожен до controlled ablation Ministral и локальных Qwen3, но после анализа результатов последующие изменения метода требуют нового unseen corpus. Разбиение на три страты выполнено post hoc и не является заранее зарегистрированным. Ни regression, ни один blind corpus не доказывают универсальную генерацию в произвольной предметной области.
 
-Во-вторых, controlled ablation выполнен для Ministral-8B-2512 через OpenRouter и локальных Qwen3-8B-Q4\_K\_M и Qwen3-30B-A3B-Q4\_K\_M через llama.cpp. Парное сравнение двух локальных моделей не выявило статистически значимого преимущества 30B-A3B после Holm correction. Нельзя обобщать эффект pipeline на другие checkpoint и условия inference, объявлять модели эквивалентными или выделять из этой серии чистый эффект числа параметров: dense 8B и MoE 30B-A3B различаются архитектурой.
+Во-вторых, direct $\rightarrow$ typed\_no\_repair изменяет сразу несколько компонентов: multistage prompting, ModelBrief, ComponentPlan, pattern library и deterministic builders. Из него нельзя выделить самостоятельный эффект typed IR. Pattern shortcut обрабатывает 21 из 24 archetype-случаев в каждой non-direct ветви. Direct является one-shot baseline без сопоставимого repair/best-of-N бюджета, поэтому превосходство над ним не следует переносить на более сильные альтернативы.
 
-В-третьих, автоматический semantic pass не заменяет экспертную оценку. Нужны два независимых эксперта, общая аннотационная инструкция и показатель согласованности.
+В-третьих, controlled ablation выполнен для Ministral-8B-2512 через OpenRouter и локальных Qwen3-8B-Q4\_K\_M и Qwen3-30B-A3B-Q4\_K\_M через llama.cpp. Парное сравнение двух локальных моделей не выявило статистически значимого преимущества 30B-A3B после Holm correction. Нельзя обобщать эффект pipeline на другие checkpoint и условия inference, объявлять модели эквивалентными или выделять из этой серии чистый эффект числа параметров: dense 8B и MoE 30B-A3B различаются архитектурой.
 
-В-четвёртых, pipeline включает недетерминированную LLM. Повторы уменьшают неопределённость оценки, но не обещают побайтовую воспроизводимость. Точные конфигурации моделей, vLLM plugin и llama.cpp runtime должны быть зафиксированы в воспроизводимом пакете.
+В-четвёртых, автоматический semantic pass не заменяет экспертную оценку открытого описания. Для archetype он включает совпадение с ожидаемым pattern ID, поэтому измеряет также корректность routing. Reference-based выводы не требуют экспертов, но ограничены заранее заданными эталонами; для субъективной оценки произвольных естественных описаний потребовался бы отдельный протокол, который здесь не выполнялся.
 
-В-пятых, Vensim importer охватывает лишь подмножество языка. Другие конструкции требуют отдельной проверки, а общий matched rate не должен скрываться за показателем внутри поддерживаемого подмножества.
+В-пятых, pipeline включает недетерминированную LLM. Повторы уменьшают неопределённость оценки, но не обещают побайтовую воспроизводимость. Каждый prompt образует один независимый кластер, а три его генерации не считаются независимыми предметными задачами. Точные конфигурации моделей, stage-level sampling, vLLM plugin и llama.cpp runtime должны быть зафиксированы в воспроизводимом пакете.
+
+В-шестых, Vensim importer охватывает лишь подмножество языка. Другие конструкции требуют отдельной проверки, а общий matched rate не должен скрываться за показателем внутри поддерживаемого подмножества. Source-backed reference corpus преобразован в задания внутри проекта и не является внешним independently curated benchmark. Fixture E2E не оценивает качество реальной LLM.
 
 Наконец, production deployment с HTTPS и SMTP не выполнялся. Выводы относятся к исследовательскому прототипу и локальному/тестовому контуру.
 
 \section{Протокол дальнейшей независимой проверки}
 
-Для проверки H1--H3 реализован evaluation framework с тремя режимами: direct, typed pipeline без repair и полный pipeline. Direct не использует ModelBrief, ComponentPlan, pattern library, RAG или repair; все режимы разделяют безопасное представление выражений, проверку и симуляцию. Протокол, corpus и pipeline имеют отдельные SHA-256. Реализованы парный точный тест Макнимара, cluster bootstrap по prompt ID, Holm correction, обезличенный экспорт заданий и расчёт Cohen's kappa до adjudication. Реальные controlled ablation на Ministral-8B-2512, локальной Qwen3-8B-Q4\_K\_M и Qwen3-30B-A3B-Q4\_K\_M выполнены; независимая экспертная разметка и adjudication ещё не проведены.
+Исходный controlled framework использует direct, typed/pattern без repair и full. Отдельный reference protocol реализует шесть режимов: direct, direct с bounded repair, typed без patterns с нулевым и ненулевым repair, pattern-only и full hybrid. Для reference pipeline primary metric --- объективный \codeid{reference_pass}; старый semantic score не используется как его замена. Corpus, protocol и pipeline имеют отдельные SHA-256. Применяются точная cluster sign-flip permutation, cluster bootstrap CI и Holm correction. Исторический case-level McNemar сохранён только для сопоставления.
 
-Для проверки H1--H3 предлагается следующий порядок:
+Для подтверждающего эксперимента предлагается следующий порядок:
 
 \begin{enumerate}
-    \item Зафиксировать pipeline, prompts, checkpoints, quantization, repair budget и окружение до формирования blind corpus.
-    \item Сформировать независимый набор описаний из разных областей и уровней сложности, включая отрицательные примеры. Не использовать его для последующей подстройки.
-    \item Сравнить прямую генерацию, builder без repair и полный pipeline на одном LLM и одинаковых ресурсах.
-    \item Получить две независимые экспертные оценки с adjudication и Cohen's kappa или Krippendorff's alpha.
-    \item Рассчитать доверительные интервалы и paired effect, учитывая clustering повторов по prompt.
-    \item Опубликовать corpus, annotation guide, конфигурацию, скрипты и failure cases.
+    \item До запуска зафиксировать RQ/гипотезы, основные метрики, страты, размер corpus, pipeline, prompts, checkpoints, quantization, repair/token/call budgets и окружение.
+    \item Использовать независимые опубликованные уравнения и reference trajectories, формальные negative controls и отдельные страты archetype, явные ОДУ, compositional и unsupported. Преобразование источников в задания документировать как часть протокола.
+    \item Применить реализованные ветви direct, direct+repair, typed без patterns без repair и с repair, pattern-only и full hybrid на одинаковых prompt/run/seed. Не выдавать пакет изменений за эффект одного компонента и не утверждать равенство token/call budgets без отдельного измерения.
+    \item Для утверждения об улучшении новой версии дополнительно сравнить frozen predecessor и новый full pipeline на одинаковых prompt/run/seed, а не проценты на разных corpus.
+    \item Рассчитать reference-structure и trajectory metrics, cluster-aware доверительные интервалы и paired p-values, опубликовать corpus, источники, конфигурацию, скрипты и failure cases.
+    \item Не заявлять human agreement или свободную семантическую корректность без соответствующего исследования. Экспертная аннотация остаётся необязательным расширением для другого класса утверждений.
     \item Только после этого оценивать RAG, QLoRA или более крупные модели как самостоятельные переменные.
 \end{enumerate}
 
-Такой протокол позволяет превратить инженерный прототип в проверяемое исследование, не подменяя научную значимость количеством реализованных функций.
+Такой протокол позволяет превратить инженерный прототип в проверяемое исследование, не подменяя научную значимость количеством реализованных функций или субъективными оценками.

@@ -252,7 +252,7 @@ class Assumption(ContractModel):
 
 class Provenance(ContractModel):
     kind: Literal[
-        "text_generation", "vensim_import", "xmile_import", "migration", "calibration"
+        "text_generation", "vensim_import", "xmile_import", "migration", "calibration", "reference"
     ] = "text_generation"
     source_name: str | None = Field(default=None, max_length=300)
     source_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")

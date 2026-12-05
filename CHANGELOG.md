@@ -9,6 +9,62 @@
 Коммиты с заметными изменениями — с версией в сообщении: `x.y.z - что сделано`.
 Для каждой записи указываем изменения, затронутые модули и выполненные проверки.
 
+## Unreleased — 2026-11-15
+
+- **Локальный и production deployment**: добавлены Caddy-маршруты для `sdcloudai.fun`,
+  `www`, `app` и `api`, а также локальные `*.localhost:8080`. App-пути направляются на
+  отдельный поддомен; `generation_core`, PostgreSQL и Redis наружу не публикуются.
+  Добавлены `docker-compose.local.yml`, `deploy/production.env.example`, preflight обоих
+  профилей и единый `--env-file` для запуска/backup. Production workers и watchdogs
+  запрещают dev OTP; generation worker по умолчанию использует concurrency 1.
+  Production DB/Redis/work/Caddy volumes отделены от локальных. Оба preflight,
+  Docker production frontend build и изолированный local Compose smoke прошли:
+  проверены лендинг, redirects, API readiness, OTP verify и refresh-cookie через Caddy.
+  Внешние DNS/ACME/SMTP не выполнялись.
+- **Англоязычная научная статья**: добавлена `paper/articles/hybrid-sd-generation/main.tex`
+  о hybrid constrained generation и bounded repair. Использованы только controlled
+  результаты; post-hoc strata, ограничения pattern shortcut и отсутствие человеческой
+  оценки раскрыты явно. PDF — 10 страниц, 15 источников; ошибок, неопределённых ссылок
+  и overfull boxes нет. Некорректный 63-символьный Ministral pipeline identifier
+  отмечен в разделе воспроизводимости; исходный analysis JSON не изменялся.
+- **Reference-based evaluation без обязательных экспертов**: добавлены source-backed corpus,
+  `reference_evaluation.py` и отдельный `reference_evaluation_protocol.json`. Метрики
+  проверяют stocks/constants, коэффициенты, начальные значения, units, ОДУ, время и
+  DOP853-reference траектории; negative control требует точный код отказа. Семь эталонов
+  проходят self-check. Это не доказательство свободной семантической корректности.
+- **Новые controlled ветви**: `reference_ablation` включает direct, direct+shared-budget
+  repair, typed без patterns ±repair, pattern-only без LLM fallback и full hybrid.
+  Добавлены metamorphic tests для rename/permutation/equivalent expression/time scaling;
+  существующие Vensim/XMILE round-trips сохранены. Fixture E2E — 48 cases/artifacts,
+  нулевые infrastructure errors; нерелевантный fixture имеет нулевые reference rates,
+  что не является оценкой LLM. Манифест — `evaluation/reference-protocol-fixture-smoke.json`.
+- **Объективные выводы без людей**: экспертная аннотация стала необязательным расширением
+  для открытых описаний, а не блокирующим этапом. Human agreement не заявляется.
+  Диплом дополнен reference-методом, corpus и протоколом; основной шрифт — Times New Roman.
+  Титульный лист и задание должны быть получены из ИСУ и не имитируются.
+
+- **Cluster-aware inference**: в `evaluate.py compare|compare-models` добавлена точная
+  cluster sign-flip permutation по всем `2^24` prompt assignments. Основной вывод
+  использует `cluster_permutation_holm_pvalue`; case-level McNemar сохранён только как
+  legacy descriptive statistic. Для behavior repair новые Holm p-values — 0,00390625
+  у Qwen3-8B и 0,0078125 у Qwen3-30B-A3B; преимущество 30B остаётся незначимым.
+- **Post-hoc стратификация**: `evaluate.py stratify` воспроизводит анализ archetype,
+  явных ОДУ и components по отдельному `evaluation/posthoc-strata-v1.json`. У всех
+  трёх моделей behavior на archetype — 18/24 в typed_no_repair и full, при этом
+  21/24 cases строится deterministic pattern shortcut. Результат явно помечен
+  `post_hoc_descriptive_not_confirmatory`; изолированный эффект typed IR не заявляется.
+- **Диплом и документация**: добавлены RQ вместо ретроспективных H1–H3, DAVID в
+  related work, stage-level temperatures, cluster reanalysis и атрибуция результатов.
+  Обновлены README, PRD и команды воспроизведения. Исходные raw reports, corpus,
+  protocol и исторические analysis не изменялись; новые checksums находятся в
+  `evaluation/methodological-reanalysis.sha256`.
+- **Проверки без LLM/GPU**: **339 core, 22 backend и 12 frontend tests** прошли;
+  Ruff, Biome, TypeScript, lockfile checks и production frontend build зелёные.
+  PDF — 70 страниц, 31 источник, Times New Roman встроен, LaTeX errors и undefined
+  citations отсутствуют; обычные typography/font warnings остаются. Browser E2E не
+  перезапускался. Экспертная аннотация является опциональным расширением и не
+  требуется для reference-based выводов; human agreement не заявляется.
+
 ## 0.6.2 — 2026-11-09
 
 - **Post-benchmark hardening**: исправлены double-count вложенных тегов archetype,

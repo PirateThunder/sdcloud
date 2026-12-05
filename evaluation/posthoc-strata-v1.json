@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "kind": "posthoc_stratification",
+  "status": "post_hoc_descriptive_not_confirmatory",
+  "corpus_path": "generation_core/pipeline/benchmark_confirmatory_8b_v2_prompts.json",
+  "corpus_sha256": "36f21c904440acd7dc0e25911d41e5a78c9a81a3734a9d0b517b7b2e4391be18",
+  "definitions": {
+    "archetype": "The corpus assigns a non-null expected_pattern to a qualitative description.",
+    "explicit_ode": "The description explicitly specifies the governing differential equations and coefficients.",
+    "other_components": "A non-archetype component task whose governing equations must be inferred without a complete explicit ODE specification."
+  },
+  "prompt_strata": {
+    "blind8b_en_syrup_cooling": "archetype",
+    "blind8b_ru_wolves_deer": "archetype",
+    "blind8b_en_contact_outbreak": "archetype",
+    "blind8b_ru_research_staff": "archetype",
+    "blind8b_en_managed_forest": "archetype",
+    "blind8b_ru_mobile_product": "archetype",
+    "blind8b_en_bookshop_inventory": "archetype",
+    "blind8b_ru_relaxation_cycle": "archetype",
+    "blind8b_ru_tracer_decay": "explicit_ode",
+    "blind8b_en_coupled_tanks": "explicit_ode",
+    "blind8b_ru_signal_approach": "explicit_ode",
+    "blind8b_en_competing_resources": "explicit_ode",
+    "blind8b_ru_three_reservoirs": "explicit_ode",
+    "blind8b_en_nutrient_harvest": "explicit_ode",
+    "blind8b_ru_small_oscillation": "explicit_ode",
+    "blind8b_en_solvent_draw": "other_components",
+    "blind8b_ru_parcel_service": "other_components",
+    "blind8b_en_short_infusion": "other_components",
+    "blind8b_ru_material_response": "other_components",
+    "blind8b_en_nonlinear_interaction": "explicit_ode",
+    "blind8b_ru_excitable_recovery": "explicit_ode",
+    "blind8b_en_signed_power": "other_components",
+    "blind8b_ru_concentration": "explicit_ode",
+    "blind8b_en_periodic_relaxation": "explicit_ode"
+  }
+}

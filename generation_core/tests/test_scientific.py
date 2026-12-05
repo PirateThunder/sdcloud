@@ -87,6 +87,109 @@ def test_round_trip_preserves_numerics(exporter, loader):
         assert result.variables[name] == pytest.approx(values)
 
 
+def test_variable_permutation_preserves_numerics():
+    document = exponential_model()
+    permuted = document.model_copy(update={"variables": list(reversed(document.variables))})
+    parameters = SimulationParameters(final_time=1, time_step=0.25)
+    original_result = simulate_model(document, parameters)
+    permuted_result = simulate_model(permuted, parameters)
+    for name, values in original_result.variables.items():
+        assert permuted_result.variables[name] == pytest.approx(values)
+
+
+def test_variable_rename_preserves_numerics():
+    from pipeline.schemas import ModelDocument
+    from pipeline.validation import finalize_model
+
+    mapping = {"population": "stock", "growth": "rate", "growth_rate": "coefficient"}
+
+    def rename(value):
+        if isinstance(value, list):
+            return [rename(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        result = {}
+        for key, item in value.items():
+            if (key == "id" and isinstance(item, str)) or (
+                key == "name" and value.get("op") == "ref"
+            ):
+                item = mapping.get(item, item)
+            result[key] = rename(item)
+        return result
+
+    original = exponential_model()
+    renamed = finalize_model(ModelDocument.model_validate(rename(original.model_dump(mode="json"))))
+    parameters = SimulationParameters(final_time=1, time_step=0.25)
+    original_result = simulate_model(original, parameters)
+    renamed_result = simulate_model(renamed, parameters)
+    for original_name, renamed_name in mapping.items():
+        assert renamed_result.variables[renamed_name] == pytest.approx(
+            original_result.variables[original_name]
+        )
+
+
+def test_equivalent_expression_preserves_numerics():
+    from pipeline.ir import binary, lit, ref
+    from pipeline.validation import finalize_model
+
+    original = exponential_model()
+    variables = []
+    for item in original.variables:
+        if item.id == "growth":
+            expression = binary(
+                "mul", binary("mul", ref("growth_rate"), ref("population")), lit(1)
+            )
+            item = item.model_copy(update={"expression": expression})
+        variables.append(item)
+    equivalent = finalize_model(original.model_copy(update={"variables": variables}))
+    parameters = SimulationParameters(final_time=1, time_step=0.25)
+    original_result = simulate_model(original, parameters)
+    equivalent_result = simulate_model(equivalent, parameters)
+    for name, values in original_result.variables.items():
+        assert equivalent_result.variables[name] == pytest.approx(values)
+
+
+def test_consistent_time_scaling_preserves_physical_trajectory():
+    from pipeline.ir import lit
+    from pipeline.validation import finalize_model
+
+    original = exponential_model()
+    variables = []
+    for item in original.variables:
+        if item.id == "growth_rate":
+            item = item.model_copy(
+                update={"expression": lit(0.1 / 60), "units": {"minute": -1}}
+            )
+        elif item.id == "growth":
+            item = item.model_copy(update={"units": {"person": 1, "minute": -1}})
+        variables.append(item)
+    scaled = finalize_model(
+        original.model_copy(
+            update={
+                "time": original.time.model_copy(
+                    update={
+                        "unit": "minute",
+                        "final_time": 60,
+                        "time_step": 15,
+                        "saveper": 15,
+                    }
+                ),
+                "variables": variables,
+            }
+        )
+    )
+    original_result = simulate_model(
+        original, SimulationParameters(final_time=1, time_step=0.25)
+    )
+    scaled_result = simulate_model(scaled, SimulationParameters())
+    assert scaled_result.time == pytest.approx([value * 60 for value in original_result.time])
+    for name, values in original_result.variables.items():
+        factor = 60 if name in {"growth", "growth_rate"} else 1
+        assert scaled_result.variables[name] == pytest.approx(
+            [value / factor for value in values]
+        )
+
+
 def test_lookup_delay_and_event_models():
     lookup = import_vensim((MODELS / "lookup.mdl").read_text(encoding="utf-8"))
     lookup_result = simulate_model(lookup, SimulationParameters())

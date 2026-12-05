@@ -977,3 +977,43 @@ uv run ruff check .
   Полный offline suite содержит дополнительные regressions на component dedup,
   конфликт коэффициентов, queue timestep, bounds и archetype selection. GPU не
   использовался; будущие проценты определяются только новым frozen corpus.
+
+## 35. Cluster inference и post-hoc стратификация (Unreleased)
+
+- `pipeline/evaluation.py` добавляет точный cluster sign-flip permutation с единицей
+  кластеризации `prompt_id`; все повторы prompt остаются внутри одного кластера.
+  Для 24 prompts перебираются 16 777 216 assignments. Holm применяется к новому
+  `cluster_permutation.pvalue`, старый case-level McNemar сохранён как legacy.
+- `evaluate.py stratify` принимает несколько `--report LABEL=PATH`, prompts и отдельный
+  posthoc_stratification document. Проверяются покрытие prompts, общий corpus hash,
+  одинаковые arm cases и SHA-256 источников. Результат включает executable/semantic/
+  behavior по стратам и число `pattern.json` shortcuts; статус всегда
+  `post_hoc_descriptive_not_confirmatory`.
+- Для всех трёх моделей archetype behavior равен 18/24 в typed_no_repair и full;
+  shortcut используется в 21/24. Следовательно, ablation оценивает совокупный
+  typed/pattern pipeline, а не изолированный typed IR или открытую LLM-генерацию.
+  Новые no-shortcut и budget-matched сравнения относятся к следующему эксперименту.
+- Файлы `evaluation/*cluster-reanalysis.json`, `posthoc-strata-v1.json` и
+  `posthoc-stratified-analysis.json` воспроизводятся offline; raw reports и старые
+  analysis сохранены. Проверки и обновлённые команды отражены в README и дипломе.
+
+## 36. Reference protocol и объективные инварианты (Unreleased)
+
+- `reference_evaluation.py` строит ModelDocument из заранее заданной спецификации и
+  вычисляет отдельные `reference_stock_set_pass`, `constant_set`, `constants`, `initial`,
+  `units`, `derivative`, `time`, `trajectory` и общий `reference_pass`. Производные
+  проверяются существующим численным ODE probe, траектории — DOP853 reference с
+  `rtol=1e-10`, `atol=1e-12` и индивидуальными допусками сравнения. Неполный horizon
+  отклоняется. Ожидаемый negative-control error должен совпадать с кодом.
+- Source-backed corpus содержит SIR, Lotka–Volterra, Michaelis–Menten, Bateman, Bass,
+  теплообмен, осциллятор и units-negative control. Публикации указаны в каждом prompt;
+  преобразование в задания выполнено проектом и не выдаётся за внешнюю экспертную разметку.
+- `direct.py` поддерживает bounded repair с общим budget для исходного JSON, validation и
+  smoke. `generate_model` имеет опциональные `use_pattern_shortcut/use_pattern_library`;
+  pattern-only не вызывает LLM. Новые режимы изолированы в отдельном reference protocol,
+  который сравнивает direct/direct+repair, direct/typed no patterns, typed±repair,
+  pattern-only/full hybrid и typed+repair/full hybrid.
+- Reference fixture smoke выполнен на 8×6=48 cases с 48 artifacts и нулём infrastructure
+  errors. Все reference rates нулевые из-за намеренно нерелевантного fixture; это проверка
+  отклонения и wiring. Нет новых LLM/GPU результатов. Метаморфические tests и существующие
+  round-trips подтверждают численные инварианты. Human evaluation не требуется и не имитируется.

@@ -1,0 +1,46 @@
+\section{Evaluation design}
+
+\subsection{Frozen corpus and generation arms}
+
+The controlled corpus contains 24 prompts: eight qualitative archetype tasks with an expected pattern, 11 tasks with explicitly stated ODEs and coefficients, and five other component tasks. Every prompt is run three times in each of three arms, yielding 72 cases per arm and 216 cases per model.
+
+\begin{itemize}
+  \item \textbf{Direct:} one JSON response containing the complete model, without ModelBrief, ComponentPlan, pattern library, RAG, or repair.
+  \item \textbf{Typed without repair:} the multistage typed/pattern pipeline with a zero repair budget.
+  \item \textbf{Full:} the same typed/pattern pipeline with a bounded repair budget of two attempts.
+\end{itemize}
+
+All arms share restricted expressions, canonical normalization, validation, and smoke simulation. The direct arm is intentionally a one-shot baseline. It is not a best-of-N, budget-matched, or direct-plus-repair competitor, and its low outcomes must not be generalized to all uses of the same checkpoint.
+
+The corpus and generation source were frozen before the controlled runs. After the subsequent analysis, this corpus is treated as analyzed evidence, not as a perpetually unseen set for future tuning.
+
+\subsection{Models and inference}
+
+The remote series uses the exact OpenRouter identifier \code{mistralai/ministral-8b-2512}, pinned to the official Mistral provider without provider fallback. The local series uses Qwen3-8B-Q4\_K\_M and Qwen3-30B-A3B-Q4\_K\_M through llama.cpp server-cuda \cite{qwen2023report,llamacpp}. The two local models are run sequentially on one RTX 5090 Laptop GPU with 24 GB VRAM, concurrency one, and the same runtime image.
+
+For the local series, the context is 8192 tokens, maximum output is 4096 tokens, the inference seeds are 2026, 2027, and 2028, and the maximum repair budget is two. The llama.cpp server defaults are temperature 0.3, top-$k$ 40, top-$p$ 0.95, and min-$p$ 0.05. Actual stage overrides are 0.2 for direct, 0.1 for brief/components/repair, and 0.2 for variables/equations. Pattern shortcut is enabled, RAG and unstructured fallback are disabled, and full JSON Schema is used for direct/brief output. ComponentPlan uses JSON-only output in this configuration.
+
+The Ministral series has a different pipeline hash and provider configuration. It is used for a within-model ablation, not as an isolated cloud-versus-local or cross-checkpoint comparison with the local Qwen models.
+
+\subsection{Automatic metrics}
+
+The evaluation distinguishes the following binary outcomes:
+\begin{itemize}
+  \item \textbf{Executable:} the document is accepted and simulation completes;
+  \item \textbf{Semantic:} for non-direct archetype cases, the actual pattern matches the expected pattern, and rule-based semantic, units, topology, and graph checks pass;
+  \item \textbf{Behavior:} semantic checks pass, values are finite, the full horizon is covered, required dynamics are present, and the prompt-specific behavior oracle succeeds.
+\end{itemize}
+
+Direct cases do not receive a pattern from the generator. Their missing pattern identifier is not itself treated as a semantic error. These metrics are automatic protocol-specific checks, not independent human judgments. In particular, pattern matching measures both archetype routing and structural validity; it does not prove semantic adequacy for arbitrary text.
+
+Behavior oracles include conservation, steady-state value, analytical exponential decay, monotonicity, sign changes, delayed response, event changes, and admissible ranges. Engineering targets of 90\% executable, 85\% semantic, and 85\% behavior are retained as point-estimate reference thresholds rather than as substitutes for paired statistical analysis.
+
+\subsection{Paired statistics}
+
+Each prompt forms one cluster containing its three dependent runs. For a treatment-minus-baseline comparison, the test statistic is
+\begin{equation}
+T=\sum_p\sum_r\left(y_{p,r,\mathrm{treatment}}-y_{p,r,\mathrm{baseline}}\right).
+\end{equation}
+An exact sign-flip permutation test flips the complete prompt cluster, preserving all its runs. With 24 prompts, all $2^{24}$ assignments are enumerated. The two-sided p-value is the fraction of assignments whose absolute statistic is at least $|T|$. Holm correction is applied within each family of three arm comparisons.
+
+The 95\% confidence interval is separately computed using 10{,}000 percentile cluster-bootstrap samples, with prompt IDs resampled as whole clusters. No case-level independence is assumed for the repeated runs. The earlier case-level McNemar analysis is retained in historical artifacts, but the cluster-permutation result is primary in this article.
