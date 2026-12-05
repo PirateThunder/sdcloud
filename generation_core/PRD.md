@@ -1017,3 +1017,19 @@ uv run ruff check .
   errors. Все reference rates нулевые из-за намеренно нерелевантного fixture; это проверка
   отклонения и wiring. Нет новых LLM/GPU результатов. Метаморфические tests и существующие
   round-trips подтверждают численные инварианты. Human evaluation не требуется и не имитируется.
+
+## 37. Verified model facts, numerical equilibria и usage (Unreleased)
+
+- Добавлен `model_analysis.py`: canonical AST summary, nonlinear term extraction и numerical
+  equilibrium candidates с finite-difference Jacobian/eigenvalues. Метод ограничен автономными
+  scalar ODE с 1–6 stocks; forced/time-dependent models получают `non_autonomous`, неподдерживаемые
+  capabilities отклоняются. Никаких утверждений о полноте поиска или глобальной устойчивости нет.
+- `ConversationRequest.analysis_models` содержит до 12 документов от backend; verified numerical
+  report использует до четырёх уникальных версий. Broad model-fact и numerical-analysis answers
+  становятся детерминированными, а не переписывают числа из LLM. Update/generate behavior не меняется.
+- `capture_llm_calls` изолирует metadata через ContextVar. CLI manifests и `llm_usage.json`
+  содержат per-call stage/model/provider/request id/finish reason/usage/reasoning count и totals.
+  Reasoning content не записывается. Error manifests также сохраняются; core job читает manifest
+  независимо от return code. Новые зависимости не добавлялись.
+- Tests покрывают rho=28/14 Lorenz, origin и C±, forced rejection, deterministic chat override,
+  version comparison artifact, success/error CLI usage и отсутствие reasoning text в metadata.

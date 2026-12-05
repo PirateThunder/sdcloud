@@ -4,7 +4,13 @@ import httpx
 import pytest
 
 from pipeline.exceptions import LLMError, LLMResponseError
-from pipeline.llm import OpenAICompatibleLLM, create_llm, parse_json_response
+from pipeline.llm import (
+    OpenAICompatibleLLM,
+    capture_llm_calls,
+    create_llm,
+    parse_json_response,
+    summarize_llm_calls,
+)
 
 
 def response_with_content(content: str, status: int = 200) -> httpx.Response:
@@ -260,6 +266,52 @@ def test_unquoted_numeric_arithmetic_is_safely_normalized():
     assert result["coefficient"] == pytest.approx(0.064)
     assert result["scale"] == pytest.approx(1 / 3)
     assert result["expression"] == "v^3/3"
+
+
+async def test_llm_usage_and_reasoning_metadata_are_captured_without_reasoning_text():
+    response = httpx.Response(
+        200,
+        json={
+            "id": "request-1",
+            "model": "qwen/test",
+            "provider": "Upstream",
+            "choices": [
+                {
+                    "message": {"content": '{"ok": true}', "reasoning": "private chain"},
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 10,
+                "completion_tokens": 7,
+                "total_tokens": 17,
+                "completion_tokens_details": {"reasoning_tokens": 3},
+            },
+        },
+    )
+    llm = OpenAICompatibleLLM(
+        model="qwen/test",
+        base_url="https://example.test/v1",
+        provider_name="OpenRouter",
+        transport=httpx.MockTransport(lambda request: response),
+    )
+    try:
+        with capture_llm_calls() as calls:
+            assert await llm.chat_json("Return JSON", stage="brief") == {"ok": True}
+    finally:
+        await llm.close()
+    summary = summarize_llm_calls(calls)
+    assert summary["totals"] == {
+        "calls": 1,
+        "prompt_tokens": 10,
+        "completion_tokens": 7,
+        "total_tokens": 17,
+        "reasoning_tokens": 3,
+    }
+    record = summary["calls"][0]
+    assert record["upstream_provider"] == "Upstream"
+    assert record["reasoning_present"] is True
+    assert "private chain" not in json.dumps(summary)
 
 
 def test_arithmetic_normalization_rejects_code_and_invalid_numbers():

@@ -621,7 +621,7 @@ class GenerationRequest(ContractModel):
 
 
 class ConversationRequest(GenerationRequest):
-    pass
+    analysis_models: list[ModelDocument] = Field(default_factory=list, max_length=12)
 
 
 class MessageDecision(ContractModel):

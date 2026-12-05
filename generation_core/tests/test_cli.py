@@ -39,6 +39,9 @@ def test_cli_generation_and_simulation(tmp_path):
     assert len(document["variables"]) == 10
     for name in ("model.py", "model.mdl", "model.xmile"):
         assert (tmp_path / name).is_file()
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert manifest["usage"]["totals"]["calls"] == 0
+    assert json.loads((tmp_path / "work" / "llm_usage.json").read_text()) == manifest["usage"]
 
     simulation_output = tmp_path / "simulation.json"
     simulation = run_cli(
@@ -89,3 +92,25 @@ def test_cli_import_and_export(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert "Teacup Temperature" in exported.read_text(encoding="utf-8")
+
+
+def test_cli_failure_still_writes_usage_and_error_manifest(tmp_path):
+    output = tmp_path / "model.json"
+    result = run_cli(
+        str(ROOT / "generate.py"),
+        "--input",
+        str(tmp_path / "missing.json"),
+        "--provider",
+        "fixture",
+        "--fixture",
+        str(FIXTURE),
+        "--workdir",
+        str(tmp_path / "work"),
+        "--output",
+        str(output),
+    )
+    assert result.returncode == 1
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert manifest["status"] == "error"
+    assert manifest["usage"]["totals"]["calls"] == 0
+    assert (tmp_path / "work" / "llm_usage.json").is_file()

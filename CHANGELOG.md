@@ -11,6 +11,15 @@
 
 ## Unreleased — 2026-11-15
 
+- **Verified scientific chat и LLM usage**: факты модели формируются из canonical AST;
+  равновесия/eigenvalues вычисляются SciPy/NumPy с явными ограничениями. Backend передаёт
+  canonical documents последних версий для сравнения. Core success/error manifests и
+  `llm_usage.json` сохраняют per-call usage, upstream provider и reasoning token count без
+  reasoning text. Добавлены regression tests для Lorenz rho=28/14, forced model, deterministic
+  chat answers, version artifacts и CLI usage. Это tooling change, не новый quality benchmark.
+  Полные проверки: **346 core и 22 backend tests**, Ruff core/backend, `git diff --check`;
+  реальный `chat.py` CLI smoke с двумя canonical versions и всеми четырьмя сохранёнными
+  Lorenz-документами прошёл. Production deployment этих изменений ещё не выполнялся.
 - **Локальный и production deployment**: добавлены Caddy-маршруты для `sdcloudai.fun`,
   `www`, `app` и `api`, а также локальные `*.localhost:8080`. App-пути направляются на
   отдельный поддомен; `generation_core`, PostgreSQL и Redis наружу не публикуются.

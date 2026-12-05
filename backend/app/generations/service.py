@@ -69,17 +69,23 @@ async def create_generation(
         for message in reversed(history_rows)
         if message.content and (message.role == "user" or message.status == RunStatus.DONE.value)
     ][-12:]
-    base_version = await db.scalar(
-        select(ModelVersion)
-        .join(Model, ModelVersion.model_id == Model.id)
-        .where(Model.conversation_id == conversation.id)
-        .order_by(ModelVersion.version.desc())
-        .limit(1)
+    analysis_versions = list(
+        (
+            await db.scalars(
+                select(ModelVersion)
+                .join(Model, ModelVersion.model_id == Model.id)
+                .where(Model.conversation_id == conversation.id)
+                .order_by(ModelVersion.version.desc())
+                .limit(12)
+            )
+        ).all()
     )
+    base_version = analysis_versions[0] if analysis_versions else None
     payload = {
         "description": description,
         "history": history,
         "base_model": base_version.document if base_version else None,
+        "analysis_models": [item.document for item in reversed(analysis_versions)],
         "assumption_policy": "allow_inferred",
     }
     payload_hash = request_hash(payload)

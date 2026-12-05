@@ -10,13 +10,59 @@ from .generation import (
     model_context,
 )
 from .llm import LLMClient
+from .model_analysis import (
+    equilibrium_analysis,
+    equilibrium_markdown,
+    model_facts,
+    model_summary_markdown,
+    wants_model_facts,
+    wants_numerical_analysis,
+)
 from .prompts import CONVERSATION_PROMPT
 from .schemas import (
     ConversationRequest,
     ConversationResponse,
     GenerationRequest,
     MessageDecision,
+    ModelDocument,
 )
+
+
+def _analysis_documents(request: ConversationRequest) -> list[ModelDocument]:
+    if request.base_model is None:
+        return []
+    documents = [*request.analysis_models, request.base_model]
+    unique = {}
+    for document in documents:
+        unique[document.model_hash()] = document
+    return list(unique.values())[-4:]
+
+
+def _verified_context(request: ConversationRequest) -> tuple[str, dict | None, str | None]:
+    if request.base_model is None:
+        return "No canonical model is available.", None, None
+    facts = model_facts(request.base_model)
+    if wants_numerical_analysis(request.description):
+        analyses = [
+            (f"Документ {index}", document, equilibrium_analysis(document))
+            for index, document in enumerate(_analysis_documents(request), 1)
+        ]
+        payload = {
+            "kind": "equilibrium_analysis",
+            "current_model_hash": request.base_model.model_hash(),
+            "models": [
+                {
+                    "label": label,
+                    "model_hash": document.model_hash(),
+                    "analysis": analysis,
+                }
+                for label, document, analysis in analyses
+            ],
+        }
+        return equilibrium_markdown(analyses), payload, "analysis"
+    summary = model_summary_markdown(request.base_model)
+    payload = {"kind": "model_facts", "facts": facts}
+    return summary, payload, "facts" if wants_model_facts(request.description) else None
 
 
 async def respond_to_message(
@@ -44,12 +90,14 @@ async def _respond_to_message_once(
     budget = _RepairBudget(max(0, min(repairs, 3)))
     _save_stage(workdir, "message")
     base_model = model_context(request.base_model) if request.base_model else "null"
+    verified_context, analysis_payload, response_mode = _verified_context(request)
     decision = await _call_stage(
         llm,
         stage="message",
         prompt=CONVERSATION_PROMPT.format(
             history=conversation_history(request),
             base_model=base_model,
+            verified_context=verified_context,
             description=request.description,
         ),
         system="You are a helpful system dynamics assistant. Return only JSON.",
@@ -62,6 +110,9 @@ async def _respond_to_message_once(
     _save_stage(workdir, "message", decision.model_dump(mode="json"))
 
     if decision.action in {"answer", "clarify"}:
+        if decision.action == "answer" and response_mode is not None:
+            _save_stage(workdir, "verified_analysis", analysis_payload)
+            return ConversationResponse(kind="answer", assistant_text=verified_context)
         return ConversationResponse(
             kind="clarification" if decision.action == "clarify" else "answer",
             assistant_text=decision.assistant_text,

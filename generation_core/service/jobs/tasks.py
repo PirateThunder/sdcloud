@@ -102,11 +102,11 @@ async def _execute_with_session(session: AsyncSession, settings: Settings, job_i
 
             job.returncode = returncode
             job.finished_at = service.now()
+            job.manifest = service.read_manifest(settings, job)
             expected = directory / service.result_name(service.JobKind(job.kind))
             if returncode == 0 and expected.is_file():
                 job.status = JobStatus.DONE.value
                 job.stage = "done"
-                job.manifest = service.read_manifest(settings, job)
             else:
                 job.status = JobStatus.ERROR.value
                 job.stage = "error"

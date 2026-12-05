@@ -13,7 +13,7 @@ from pipeline.artifacts import write_model_artifacts
 from pipeline.conversation import respond_to_message
 from pipeline.exceptions import EngineError
 from pipeline.io import read_json, write_json_atomic
-from pipeline.llm import create_llm
+from pipeline.llm import capture_llm_calls, create_llm, summarize_llm_calls
 from pipeline.schemas import ConversationRequest
 from version import VERSION
 
@@ -38,10 +38,13 @@ async def main() -> int:
     args = parse_args()
     started = time.monotonic()
     llm = None
+    calls = []
     try:
         request = ConversationRequest.model_validate(read_json(args.input))
         llm = create_llm(args.provider, args.fixture)
-        response = await respond_to_message(request, llm, workdir=args.workdir)
+        with capture_llm_calls() as calls:
+            response = await respond_to_message(request, llm, workdir=args.workdir)
+        usage = summarize_llm_calls(calls)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         write_json_atomic(args.output, response.model_dump(mode="json"))
         files = [args.output.name]
@@ -63,14 +66,33 @@ async def main() -> int:
             "validation": response.model.validation.model_dump(mode="json")
             if response.model
             else None,
+            "usage": usage,
             "created_at": datetime.now(UTC).isoformat(),
             "duration_seconds": round(time.monotonic() - started, 3),
             "files": files,
         }
         write_json_atomic(args.manifest or args.output.parent / "manifest.json", manifest)
+        args.workdir.mkdir(parents=True, exist_ok=True)
+        write_json_atomic(args.workdir / "llm_usage.json", usage)
         print(f"conversation response written to {args.output}")
         return 0
     except (EngineError, ValidationError, OSError, ValueError) as exc:
+        usage = summarize_llm_calls(calls)
+        error_manifest = {
+            "schema_version": "2.0",
+            "kind": "chat",
+            "status": "error",
+            "generator_version": VERSION,
+            "provider": args.provider,
+            "created_at": datetime.now(UTC).isoformat(),
+            "duration_seconds": round(time.monotonic() - started, 3),
+            "error": str(exc)[:2000],
+            "usage": usage,
+            "files": [],
+        }
+        write_json_atomic(args.manifest or args.output.parent / "manifest.json", error_manifest)
+        args.workdir.mkdir(parents=True, exist_ok=True)
+        write_json_atomic(args.workdir / "llm_usage.json", usage)
         print(f"conversation failed: {exc}", file=sys.stderr)
         return 1
     finally:

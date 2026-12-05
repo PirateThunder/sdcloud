@@ -120,6 +120,8 @@ async def test_chat_answers_questions_and_updates_use_current_model(client):
         assert len(list((await db.scalars(select(ModelVersion))).all())) == 2
     update_payload = update_core.chat_payloads[0]
     assert update_payload["base_model"]["id"] == "population_model"
+    assert len(update_payload["analysis_models"]) == 1
+    assert update_payload["analysis_models"][-1] == update_payload["base_model"]
     assert {item["role"] for item in update_payload["history"]} == {"user", "assistant"}
     assert any("0.1 per year" in item["content"] for item in update_payload["history"])
 

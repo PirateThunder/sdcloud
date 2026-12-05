@@ -14,6 +14,7 @@ from .exceptions import LLMError, LLMResponseError, ModelValidationError
 from .expression_parser import normalize_expression
 
 _INFERENCE_SEED: ContextVar[int | None] = ContextVar("inference_seed", default=None)
+_LLM_CALLS: ContextVar[list[dict[str, Any]] | None] = ContextVar("llm_calls", default=None)
 
 
 @contextmanager
@@ -23,6 +24,46 @@ def use_inference_seed(seed: int | None):
         yield
     finally:
         _INFERENCE_SEED.reset(token)
+
+
+@contextmanager
+def capture_llm_calls():
+    calls: list[dict[str, Any]] = []
+    token = _LLM_CALLS.set(calls)
+    try:
+        yield calls
+    finally:
+        _LLM_CALLS.reset(token)
+
+
+def summarize_llm_calls(calls: list[dict[str, Any]]) -> dict[str, Any]:
+    def total(name: str) -> int | float:
+        values = []
+        for call in calls:
+            usage = call.get("usage")
+            if not isinstance(usage, dict):
+                continue
+            value = usage.get(name)
+            if isinstance(value, int | float) and not isinstance(value, bool):
+                values.append(value)
+        return sum(values)
+
+    return {
+        "calls": calls,
+        "totals": {
+            "calls": len(calls),
+            "prompt_tokens": total("prompt_tokens"),
+            "completion_tokens": total("completion_tokens"),
+            "total_tokens": total("total_tokens"),
+            "reasoning_tokens": sum(call.get("reasoning_tokens") or 0 for call in calls),
+        },
+    }
+
+
+def _record_llm_call(record: dict[str, Any]) -> None:
+    calls = _LLM_CALLS.get()
+    if calls is not None:
+        calls.append(record)
 
 
 class LLMClient(Protocol):
@@ -243,7 +284,32 @@ class OpenAICompatibleLLM:
                     response_text=response.text[:6000],
                 )
             choice = body["choices"][0]
-            content = choice["message"]["content"]
+            message = choice.get("message") or {}
+            usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+            details = usage.get("completion_tokens_details")
+            if not isinstance(details, dict):
+                details = usage.get("output_tokens_details")
+            if not isinstance(details, dict):
+                details = {}
+            reasoning_tokens = details.get("reasoning_tokens", 0)
+            if not isinstance(reasoning_tokens, int | float) or isinstance(reasoning_tokens, bool):
+                reasoning_tokens = 0
+            _record_llm_call(
+                {
+                    "stage": stage,
+                    "model": body.get("model") or self.model,
+                    "provider": self.provider_name,
+                    "upstream_provider": body.get("provider"),
+                    "request_id": body.get("id"),
+                    "finish_reason": choice.get("finish_reason"),
+                    "usage": usage,
+                    "reasoning_tokens": reasoning_tokens,
+                    "reasoning_present": bool(
+                        message.get("reasoning") or message.get("reasoning_details")
+                    ),
+                }
+            )
+            content = message["content"]
             if not isinstance(content, str) or not content.strip():
                 finish_reason = choice.get("finish_reason", "unknown")
                 raise LLMResponseError(

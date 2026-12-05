@@ -697,3 +697,21 @@ Backend gate из `generation_core/PRD.md` выполнен: backend испол�
   работают через Caddy; тестовые контейнеры и volumes после проверки удалены.
   DNS, публичные сертификаты, реальная SMTP-доставка и внешний cutover остаются действиями
   владельца стенда и не считаются выполненными локальной проверкой.
+
+## 25. Проверенный scientific chat и LLM observability (Unreleased)
+
+- `generation_core/pipeline/model_analysis.py` формирует факты из canonical AST и вычисляет
+  candidates равновесий через SciPy root, Jacobian конечными разностями и NumPy eigenvalues.
+  Поддерживаются автономные scalar ODE с 1–6 stocks без events/delays/conditional/lookup/
+  subscripts. Non-autonomous модели корректно отклоняются. Результат не выдаётся за полный
+  поиск равновесий, доказательство глобальной устойчивости, хаоса или симуляцию траекторий.
+- Backend передаёт до 12 последних canonical documents в `ConversationRequest.analysis_models`;
+  чат численно сравнивает не более четырёх версий. Широкие fact/numerical requests получают
+  детерминированный ответ и `verified_analysis.json`; обычные вопросы и model updates сохраняют
+  прежний LLM pipeline. Prompt запрещает выдумывать numeric facts вне verified context.
+- Core CLI записывает `manifest.usage` и `workdir/llm_usage.json` для success/error. Сохраняются
+  stage, response model, upstream provider, request id, finish reason, raw usage и reasoning
+  token count, но не reasoning text. Backend сохраняет usage успешных chat generations.
+- Regression tests проверяют Lorenz при rho=28/14, точные eigenvalues origin, stable_focus для
+  C±, non-autonomous forced model, замену выдуманного LLM numeric answer и артефакт сравнения.
+  Новых benchmark или заявлений о повышении generative quality этот tooling change не создаёт.

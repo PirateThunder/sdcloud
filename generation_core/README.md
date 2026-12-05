@@ -147,6 +147,26 @@ uv run python simulate.py \
 После генерации появляются canonical JSON, экспортируемые модели и manifest.
 Симуляция создаёт `simulation.json` и `simulation.csv`.
 
+### Проверенные ответы и LLM usage
+
+`pipeline/model_analysis.py` строит сводку уравнений, начальных условий, параметров и
+нелинейных членов непосредственно из canonical AST. Широкие запросы на перечисление фактов
+получают детерминированную сводку вместо свободного численного текста LLM. Для запросов о
+равновесиях, собственных значениях и устойчивости используется численный инструмент:
+`scipy.optimize.root`, central finite-difference Jacobian и `numpy.linalg.eigvals`.
+Backend передаёт до 12 последних canonical documents, анализируются не более четырёх версий.
+
+Метод поддерживает автономные scalar ODE с 1–6 stocks без events, delays, conditional,
+lookup и subscripts. Time-dependent/forced модели не анализируются как автономные. Найденные
+равновесия — candidates от детерминированных стартов, а не доказанный полный набор. Линейная
+классификация не доказывает глобальную устойчивость или хаос и не заменяет симуляцию или
+вычисление показателей Ляпунова. Результат сохраняется в `verified_analysis.json`.
+
+`generate.py` и `chat.py` записывают `manifest.usage` и `workdir/llm_usage.json`, в том числе
+при ошибке. Для каждого вызова сохраняются stage, response model, upstream provider, request id,
+finish reason, raw token usage, reasoning token count и признак наличия reasoning. Сам reasoning
+текст и секреты не сохраняются. Backend уже переносит успешный `manifest.usage` в Generation.
+
 Для реальной генерации вместо fixture задайте в окружении:
 
 ```bash
