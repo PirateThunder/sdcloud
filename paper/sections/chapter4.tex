@@ -350,6 +350,38 @@ Full по сравнению с typed без repair увеличивает execu
 
 Эти результаты являются targeted engineering regression и не заменяют новый controlled benchmark. Показатели 8B/30B выше относятся к прежнему pipeline hash и не пересчитываются задним числом. Для оценки влияния исправлений на генеративное качество требуется новый unseen corpus с заранее зафиксированными oracles; никакого улучшения процентов на основании разобранных примеров не заявляется.
 
+\section{Post-release production case и verified scientific chat}
+
+После controlled серий выполнен реальный deployment с HTTPS, SMTP/OTP и OpenRouter. Текущий production checkpoint --- Qwen4-35B-A3B \cite{openrouter_qwen4}. Для описательной проверки использована система Лоренца \cite{lorenz1963deterministic} с $\sigma=10$, $\rho=28$, $\beta=8/3$, начальными $x=y=z=1$, горизонтом $0\ldots50$ и шагом $0{,}01$. Этот случай не является paired checkpoint comparison: первая неудача Qwen3 и последующие Qwen4-вызовы относятся к разным датам и revisions pipeline, upstream provider и seed не образуют controlled protocol.
+
+\begin{table}[H]
+    \centering
+    \caption{Хронология descriptive production case}
+    \label{tab:production-lorenz}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{L{4.1cm}XL{2.1cm}}
+        \toprule
+        Действие & Результат & Backend time, с \\
+        \midrule
+        Исходный Qwen3 & Повторные truncated ModelBrief; timeout & 601{,}982 \\
+        Qwen4 retry & Версия 1, validation passed & 34{,}272 \\
+        Вопрос о фактах & Ответ без новой версии & 12{,}126 \\
+        Изменение $\rho=14$ & Версия 2 & 30{,}286 \\
+        Сравнение режимов & Ответ без новой версии & 22{,}187 \\
+        $\rho=28$, $x_0=1{,}001$ & Версия 3 & 34{,}310 \\
+        Добавление forcing & Версия 4 & 42{,}351 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Проверка canonical documents показала, что v1 $\rightarrow$ v2 изменило только $\rho$; v2 $\rightarrow$ v3 --- только $\rho$ и начальный $x$; v3 $\rightarrow$ v4 восстановило $x_0=1$, добавило $5\sin(0{,}5\,time)$ через отдельные auxiliary/constants и изменило лишь $dx$ с соответствующими связями графов. Остальные executable semantics и время сохранились. Все четыре версии прошли validation; Python-экспорты разобраны синтаксически, XMILE --- как XML, Vensim-экспорты присутствуют.
+
+Вместе с тем свободный assistant text содержал научные ошибки. На шаге $\rho=14$ начало координат было названо устойчивым, хотя при $\rho>1$ оно остаётся saddle, а устойчивы $C_\pm\approx(\pm5{,}888,\pm5{,}888,13)$. В следующем ответе равновесия были описаны правильнее, но собственные значения начала координат оказались вычислены неверно. Эти ошибки не были ошибками canonical model и поэтому показали различие между \emph{model validity} и \emph{narrative validity}.
+
+Для устранения этого разрыва добавлены детерминированная AST-сводка и численный анализ равновесий по формуле~(\ref{eq:finite-jacobian}). Повторный production smoke подтвердил, что fact/analysis-ответы не создают версий, а артефакты \codeid{verified\_analysis.json} и \codeid{llm\_usage.json} согласованы с manifest. В двух вызовах сохранены 5885 и 6743 total tokens, в том числе 99 и 88 reasoning tokens; upstream provider --- Alibaba. Это примеры телеметрии конкретных запросов, а не средние затраты или сравнение моделей.
+
+В исходной беседе сохранённые симуляции отсутствуют. Поэтому стабилизация при $\rho=14$, чувствительность к $x_0=1{,}001$ и поведение forced v4 не считаются численно подтверждёнными этим case. Отдельный standalone Qwen4 smoke с другим артефактом завершил генерацию за 24{,}999 с и симуляцию на 1001 сохранённой точке с конечными значениями и без warnings, но также не включается в controlled rates. Компактный manifest --- \codeid{evaluation/production-qwen4-lorenz-case.json}.
+
 \section{Внешняя Vensim-совместимость}
 
 Использован корпус SDXorg/test-models \cite{sdxorg_test_models}: 154 Vensim-файла, из которых 148 имеют эталонные траектории. Проверка выполняется без LLM: импорт $\rightarrow$ симуляция $\rightarrow$ сравнение с `output.tab` или `output.csv` при $rtol=10^{-3}$ и $atol=10^{-5}$.
@@ -404,7 +436,7 @@ Rössler исследован отдельно. Основной float64 Euler �
 
 В-шестых, Vensim importer охватывает лишь подмножество языка. Другие конструкции требуют отдельной проверки, а общий matched rate не должен скрываться за показателем внутри поддерживаемого подмножества. Source-backed reference corpus преобразован в задания внутри проекта и не является внешним independently curated benchmark. Fixture E2E не оценивает качество реальной LLM.
 
-Наконец, production deployment с HTTPS и SMTP не выполнялся. Выводы относятся к исследовательскому прототипу и локальному/тестовому контуру.
+Наконец, реальный deployment выполнен лишь для одного VPS и демонстрационной нагрузки. Он не является нагрузочным, failover или долговременным reliability-тестом. Qwen4 production case описателен, а numerical equilibrium tool имеет ограниченную поддержку и не заменяет анализ траекторий; выводы controlled исследования по-прежнему относятся к зафиксированным corpus и checkpoint.
 
 \section{Протокол дальнейшей независимой проверки}
 

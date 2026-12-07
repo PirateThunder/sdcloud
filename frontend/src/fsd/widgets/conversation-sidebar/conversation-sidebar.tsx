@@ -1,7 +1,17 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Library, MessageSquare, Pencil, Plus, Trash2, X } from 'lucide-react'
+import {
+  Check,
+  Code2,
+  KeyRound,
+  Library,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -203,11 +213,28 @@ export function ConversationSidebar({ onNavigate }: { onNavigate: () => void }) 
           href="/models"
           onClick={onNavigate}
           className={cn(
-            'mb-3 flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted',
+            'flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted',
             pathname.startsWith('/models') && 'bg-secondary',
           )}
         >
           <Library className="size-4" /> Библиотека моделей
+        </Link>
+        <Link
+          href="/api-keys"
+          onClick={onNavigate}
+          className={cn(
+            'flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted',
+            pathname === '/api-keys' && 'bg-secondary',
+          )}
+        >
+          <KeyRound className="size-4" /> API-ключи
+        </Link>
+        <Link
+          href="/developers"
+          onClick={onNavigate}
+          className="mb-3 flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted"
+        >
+          <Code2 className="size-4" /> Для разработчиков
         </Link>
         <div className="flex items-center gap-2 px-1">
           <div className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">

@@ -48,6 +48,15 @@ Compact manifests are stored under \code{evaluation/} in the repository, includi
 \item \code{controlled-local-qwen3.json} and \code{controlled-local-qwen3-30b.json};
 \item the corresponding \code{cluster-reanalysis.json} files;
 \item \code{controlled-local-qwen3-model-cluster-reanalysis.json};
-\item \code{posthoc-stratified-analysis.json}.
+\item \code{posthoc-stratified-analysis.json};
+\item \code{production-qwen4-lorenz-case.json}.
 \end{itemize}
+\begingroup
+\raggedright
+The production manifest records the deployment at \url{https://sdcloudai.fun}.
+
+It includes source commit \code{1be6e3e}, the Qwen4 model identifier, Generation/Job IDs, model hashes, timings, semantic version diffs, narrative-review findings, and two verified-chat usage examples.
+
+Its classification is \code{uncontrolled_descriptive_not_confirmatory}. The verified-analysis implementation and production deployment are later revisions; the controlled source and reports remain unchanged.
+\endgroup
 Raw case artifacts and large archives are intentionally not committed to Git. They should accompany a submission as supplementary material or a persistent archive with a DOI.

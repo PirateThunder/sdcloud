@@ -9,7 +9,7 @@ router = APIRouter(tags=["system"])
 
 @router.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "version": "0.6.2"}
+    return {"status": "ok", "version": "0.7.0"}
 
 
 @router.get("/ready")

@@ -4,7 +4,7 @@
 модели, версии, поколения и симуляции. Принимает запросы frontend и вызывает
 `generation_core` только через внутренний HTTP API.
 
-Версия — **0.6.2**. Общая архитектура и запуск — [корневой README](../README.md).
+Версия — **0.7.0**. Общая архитектура и запуск — [корневой README](../README.md).
 
 ## Возможности
 
@@ -16,6 +16,10 @@
 - Неизменяемые версии canonical `ModelDocument` и экспорт поддерживаемых форматов.
 - Идемпотентные generation/simulation jobs с polling, retry и rate limits.
 - Отдельные PostgreSQL, Redis, Alembic-миграции, workers и watchdog.
+- Отдельный публичный `/public/v1` с ключами `sd_…`, hash-only хранением, scopes,
+  идемпотентностью, rate/active limits и безопасными ошибками.
+- Публичные generations/conversations/models/versions/simulations/exports, а также
+  facts/equilibria через внутренний compute API generation_core.
 
 Backend не запускает LLM напрямую и не импортирует предметный код generation_core.
 
@@ -30,6 +34,7 @@ app/
   models/                Модели, версии и exports
   simulations/           Запуски симуляций и их задачи
   users/                 Пользователи
+  public_api/            API keys, публичный auth/REST, schemas, errors и docs
   config.py              BACK_*-настройки
   core_runner.py         Изолированный запуск core CLI
   broker.py              Taskiq broker
@@ -92,7 +97,15 @@ BACK_SMTP_FROM
 | Модели | `GET /models`, `GET/DELETE /models/{id}`, `GET /models/{id}/versions` |
 | Версии | `GET /model-versions/{id}`, `GET /models/{id}/versions/{version}/export` |
 | Симуляции | `POST/GET /model-versions/{id}/simulations`, `GET /simulations/{id}`, `POST /simulations/{id}/retry` |
+| API keys | `POST/GET /api-keys`, `DELETE /api-keys/{id}` — только пользовательский JWT |
 | System | `GET /health`, `GET /ready` — без префикса `/api/v1` |
+
+Внешние разработчики используют `/public/v1` и `X-API-Key`, а не JWT. Его контракт
+включает `/me`, `/models:generate`, conversations/messages, generations, models/versions,
+simulations, authenticated exports и `/analysis/facts|equilibria`. Все публичные POST
+требуют ASCII `Idempotency-Key` 8–200 символов; replay возвращает исходную операцию.
+Публичная OpenAPI/Scalar доступна на `/public/v1/openapi.json` и `/public/v1/docs` даже
+когда общий production OpenAPI отключён. См. [публичный PRD](../PRD-public-api.md).
 
 Создание сообщения и симуляции требует заголовок `Idempotency-Key` длиной 8–200
 символов. Повтор с тем же ключом и payload возвращает существующую операцию вместо
@@ -119,9 +132,14 @@ BACK_SMTP_FROM
 | `BACK_SIMULATION_PER_HOUR` | Лимит симуляций на пользователя; `120` |
 | `BACK_GENERATION_TIMEOUT_SECONDS` | Таймаут поколения; `600` |
 | `BACK_SIMULATION_TIMEOUT_SECONDS` | Таймаут симуляции; `120` |
+| `BACK_PUBLIC_POST_PER_MINUTE` | Mutating POST/мин на публичный ключ; `20` |
+| `BACK_PUBLIC_GET_PER_MINUTE` | GET/мин на публичный ключ; `120` |
+| `BACK_PUBLIC_ACTIVE_GENERATIONS` | Активные generations на пользователя; `2` |
+| `BACK_PUBLIC_ACTIVE_SIMULATIONS` | Активные simulations на пользователя; `4` |
 
 Реальные секреты задаются только через `.env`, исключённый из Git. В production-like
-окружении dev-секреты по умолчанию отклоняются при старте, а OpenAPI отключается.
+окружении dev-секреты по умолчанию отклоняются при старте, а внутренний OpenAPI отключается;
+публичная `/public/v1/openapi.json` остаётся отдельной и доступной.
 
 ## Разработка
 

@@ -44,3 +44,7 @@ T=\sum_p\sum_r\left(y_{p,r,\mathrm{treatment}}-y_{p,r,\mathrm{baseline}}\right).
 An exact sign-flip permutation test flips the complete prompt cluster, preserving all its runs. With 24 prompts, all $2^{24}$ assignments are enumerated. The two-sided p-value is the fraction of assignments whose absolute statistic is at least $|T|$. Holm correction is applied within each family of three arm comparisons.
 
 The 95\% confidence interval is separately computed using 10{,}000 percentile cluster-bootstrap samples, with prompt IDs resampled as whole clusters. No case-level independence is assumed for the repeated runs. The earlier case-level McNemar analysis is retained in historical artifacts, but the cluster-permutation result is primary in this article.
+
+\subsection{Separate post-release case classification}
+
+After the controlled runs, the system was deployed with HTTPS and real SMTP/OTP and switched to Qwen4-35B-A3B through OpenRouter \cite{openrouter_qwen4}. A Lorenz conversation was reviewed as an uncontrolled production case. It has different dates and pipeline revisions, no paired prompt/seed design, no fixed upstream provider across the case, and no independent human rating. Qwen4 and the later verified-analysis revision are therefore excluded from the controlled rates and statistical tests above.

@@ -1,0 +1,358 @@
+{
+  "schema_version": "1.0",
+  "kind": "post_release_production_case_study",
+  "classification": "uncontrolled_descriptive_not_confirmatory",
+  "collected_at": "2026-12-05",
+  "source_commit": "1be6e3eec461c3db692a6e400ed778afec3ec8cd",
+  "production": {
+    "site_url": "https://sdcloudai.fun",
+    "app_url": "https://app.sdcloudai.fun",
+    "api_url": "https://api.sdcloudai.fun",
+    "provider": "openrouter",
+    "model": "qwen/qwen4-35b-a3b",
+    "https": true,
+    "real_smtp_otp": true,
+    "deployment_verified": true
+  },
+  "controlled_results": {
+    "changed_retroactively": false,
+    "controlled_source_commit": "d7ee55d505d0f3bb360ae5adc4156e956ff6cee9",
+    "qwen4_included_in_controlled_rates": false
+  },
+  "conversation": {
+    "id": "ea493f9a-01b6-4e79-ba7a-06043e0478b0",
+    "user_messages": 6,
+    "assistant_messages": 7,
+    "generations": 7,
+    "model_versions": 4,
+    "stored_simulations": 0,
+    "timeline": [
+      {
+        "step": "initial_qwen3",
+        "generation_id": "584f0eef-dfdc-43eb-ae3e-b25c23326007",
+        "core_job_id": "c5c5c38d-df09-4731-880b-3ad353abdbbc",
+        "status": "error",
+        "error": "generation timed out",
+        "attempt": 1,
+        "backend_latency_seconds": 601.982048,
+        "core_duration_seconds": null,
+        "created_at": "2026-12-05T14:37:15.403673+00:00",
+        "finished_at": "2026-12-05T14:47:17.404947+00:00"
+      },
+      {
+        "step": "step1_qwen4_retry",
+        "generation_id": "a3037d42-ac8c-42af-9d91-6f341814c733",
+        "core_job_id": "f5059c8b-8ea3-4705-a071-3203f4f1cf82",
+        "status": "done",
+        "error": null,
+        "attempt": 2,
+        "backend_latency_seconds": 34.272309,
+        "core_duration_seconds": 30.467,
+        "created_at": "2026-12-05T15:16:44.959768+00:00",
+        "finished_at": "2026-12-05T15:17:19.244601+00:00"
+      },
+      {
+        "step": "step2_model_facts_answer",
+        "generation_id": "60477ff8-de66-426c-b43a-3f191d6b33c6",
+        "core_job_id": "2700bb45-886f-4587-aef6-42a242e8c6b6",
+        "status": "done",
+        "error": null,
+        "attempt": 1,
+        "backend_latency_seconds": 12.125836,
+        "core_duration_seconds": 7.665,
+        "created_at": "2026-12-05T15:19:15.367327+00:00",
+        "finished_at": "2026-12-05T15:19:27.512827+00:00"
+      },
+      {
+        "step": "step3_rho14_update",
+        "generation_id": "72072fd0-f67d-41d9-b1b4-4a60e05aa1a1",
+        "core_job_id": "340ea896-1b87-4103-8b8e-c6490139db3a",
+        "status": "done",
+        "error": null,
+        "attempt": 1,
+        "backend_latency_seconds": 30.286386,
+        "core_duration_seconds": 26.966,
+        "created_at": "2026-12-05T15:29:45.278109+00:00",
+        "finished_at": "2026-12-05T15:30:15.596019+00:00"
+      },
+      {
+        "step": "step4_comparison_answer",
+        "generation_id": "3ff6b4a5-fcaf-4dc1-8993-732b94b6fbde",
+        "core_job_id": "04b98b6b-34d4-4e87-a981-550a3ed7c920",
+        "status": "done",
+        "error": null,
+        "attempt": 1,
+        "backend_latency_seconds": 22.187431,
+        "core_duration_seconds": 17.587,
+        "created_at": "2026-12-05T15:32:27.60756+00:00",
+        "finished_at": "2026-12-05T15:32:49.819225+00:00"
+      },
+      {
+        "step": "step5_initial_perturbation_update",
+        "generation_id": "45d08513-a8bd-47da-ba15-bdddc2a24a84",
+        "core_job_id": "45cdee37-f756-4e9e-ab55-9a7c21e095ea",
+        "status": "done",
+        "error": null,
+        "attempt": 1,
+        "backend_latency_seconds": 34.309966,
+        "core_duration_seconds": 31.38,
+        "created_at": "2026-12-05T15:34:07.709021+00:00",
+        "finished_at": "2026-12-05T15:34:42.044481+00:00"
+      },
+      {
+        "step": "step6_forced_update",
+        "generation_id": "3a925f11-bdce-4588-8b5f-a64fceec73b6",
+        "core_job_id": "a46b78c6-9f62-4398-ae0e-2698718e2715",
+        "status": "done",
+        "error": null,
+        "attempt": 1,
+        "backend_latency_seconds": 42.351163,
+        "core_duration_seconds": 39.33,
+        "created_at": "2026-12-05T15:36:59.347148+00:00",
+        "finished_at": "2026-12-05T15:37:41.719955+00:00"
+      }
+    ],
+    "versions": [
+      {
+        "version": 1,
+        "version_id": "1827628d-ffe4-41ff-809a-d47c7c4fd797",
+        "generation_id": "a3037d42-ac8c-42af-9d91-6f341814c733",
+        "model_hash": "56767db5b2422179d4c4693e4b2bb9e5845acf51847cb677247b02f128af489d",
+        "rho": 28.0,
+        "x_initial": 1.0,
+        "time": {
+          "unit": "time",
+          "saveper": 0.05,
+          "time_step": 0.01,
+          "final_time": 50.0,
+          "initial_time": 0.0
+        },
+        "validation": "passed",
+        "forcing": false,
+        "exports": [
+          "python",
+          "vensim",
+          "xmile"
+        ]
+      },
+      {
+        "version": 2,
+        "version_id": "7053f8ef-372c-4641-8d46-e0596818b19d",
+        "generation_id": "72072fd0-f67d-41d9-b1b4-4a60e05aa1a1",
+        "model_hash": "b9756644b26ea9eedc3c8b36bd55d60beba0be0bead22ab3089210f36f3fe487",
+        "rho": 14.0,
+        "x_initial": 1.0,
+        "time": {
+          "unit": "time",
+          "saveper": 0.05,
+          "time_step": 0.01,
+          "final_time": 50.0,
+          "initial_time": 0.0
+        },
+        "validation": "passed",
+        "forcing": false,
+        "exports": [
+          "python",
+          "vensim",
+          "xmile"
+        ]
+      },
+      {
+        "version": 3,
+        "version_id": "913635d7-6f89-43bd-b2cb-8e1545d3f3da",
+        "generation_id": "45d08513-a8bd-47da-ba15-bdddc2a24a84",
+        "model_hash": "e57df66354f4abce52a70e9e5219546c823f4a749914b2224a6c8f10df5dd622",
+        "rho": 28.0,
+        "x_initial": 1.001,
+        "time": {
+          "unit": "time",
+          "saveper": 0.05,
+          "time_step": 0.01,
+          "final_time": 50.0,
+          "initial_time": 0.0
+        },
+        "validation": "passed",
+        "forcing": false,
+        "exports": [
+          "python",
+          "vensim",
+          "xmile"
+        ]
+      },
+      {
+        "version": 4,
+        "version_id": "9f1d5b62-01b3-4287-9800-b0db94f1754a",
+        "generation_id": "3a925f11-bdce-4588-8b5f-a64fceec73b6",
+        "model_hash": "3db6b1ab86dc26c3204b55e7e0c1ff3811172ff1b5f43aedd7702172b2bedfc2",
+        "rho": 28.0,
+        "x_initial": 1.0,
+        "time": {
+          "unit": "time",
+          "saveper": 0.05,
+          "time_step": 0.01,
+          "final_time": 50.0,
+          "initial_time": 0.0
+        },
+        "validation": "passed",
+        "forcing": true,
+        "exports": [
+          "python",
+          "vensim",
+          "xmile"
+        ]
+      }
+    ],
+    "semantic_diffs": [
+      "v1_to_v2: only rho changed in executable semantics; assumptions text also changed",
+      "v2_to_v3: only rho and initial x changed in executable semantics; assumptions text also changed",
+      "v3_to_v4: initial x restored; external_forcing, forcing_amplitude and forcing_frequency added; dx gained forcing; other executable semantics preserved"
+    ],
+    "export_checks": "all Python exports parsed; all XMILE exports parsed as XML; Vensim exports present",
+    "narrative_review": [
+      "step3 incorrectly called the origin stable at rho=14",
+      "step4 supplied incorrect origin eigenvalues",
+      "minor mixed-language wording occurred",
+      "these are free-form assistant-text issues, not canonical-model validation failures"
+    ]
+  },
+  "qwen4_standalone_smoke": {
+    "generation_seconds": 24.999,
+    "model_hash": "dda58ead10a646b02e5efa5edc3bd275367f493de35f4cac96302a705873632c",
+    "validation": "passed",
+    "simulation_points": 1001,
+    "initial_time": 0,
+    "final_time": 50,
+    "time_step": 0.01,
+    "saveper": 0.05,
+    "all_finite": true,
+    "warnings": []
+  },
+  "post_mitigation_verified_chat": {
+    "facts_generation_id": "7582c4f6-d37a-4ccf-8dbd-5da16a18a2dc",
+    "analysis_generation_id": "94e6a87a-1986-4eb3-a764-2b008342f66c",
+    "new_model_versions_created": 0,
+    "usage": [
+      {
+        "generation_id": "7582c4f6-d37a-4ccf-8dbd-5da16a18a2dc",
+        "core_job_id": "ec37539d-184d-472c-926f-f16071903319",
+        "usage": {
+          "calls": [
+            {
+              "model": "qwen/qwen4-35b-a3b",
+              "stage": "message",
+              "usage": {
+                "cost": 0.0006192,
+                "is_byok": false,
+                "cost_details": {
+                  "upstream_inference_cost": 0.0006192,
+                  "upstream_inference_prompt_cost": 0.00029988,
+                  "upstream_inference_completions_cost": 0.00031932
+                },
+                "total_tokens": 5885,
+                "prompt_tokens": 4998,
+                "completion_tokens": 887,
+                "prompt_tokens_details": {
+                  "audio_tokens": 0,
+                  "video_tokens": 0,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "audio_tokens": 0,
+                  "image_tokens": 0,
+                  "reasoning_tokens": 99
+                }
+              },
+              "provider": "OpenRouter",
+              "request_id": "gen-1796489122-8jiJOCmzqCw42zYrSBhg",
+              "finish_reason": "stop",
+              "reasoning_tokens": 99,
+              "reasoning_present": true,
+              "upstream_provider": "Alibaba"
+            }
+          ],
+          "totals": {
+            "calls": 1,
+            "total_tokens": 5885,
+            "prompt_tokens": 4998,
+            "reasoning_tokens": 99,
+            "completion_tokens": 887
+          }
+        }
+      },
+      {
+        "generation_id": "94e6a87a-1986-4eb3-a764-2b008342f66c",
+        "core_job_id": "ca6f0d1d-f843-47ed-950c-5dbb1712df4e",
+        "usage": {
+          "calls": [
+            {
+              "model": "qwen/qwen4-35b-a3b",
+              "stage": "message",
+              "usage": {
+                "cost": 0.000737988,
+                "is_byok": false,
+                "cost_details": {
+                  "upstream_inference_cost": 0.000737988,
+                  "upstream_inference_prompt_cost": 0.000320388,
+                  "upstream_inference_completions_cost": 0.0004176
+                },
+                "total_tokens": 6743,
+                "prompt_tokens": 5583,
+                "completion_tokens": 1160,
+                "prompt_tokens_details": {
+                  "audio_tokens": 0,
+                  "video_tokens": 0,
+                  "cached_tokens": 256,
+                  "cache_write_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "audio_tokens": 0,
+                  "image_tokens": 0,
+                  "reasoning_tokens": 88
+                }
+              },
+              "provider": "OpenRouter",
+              "request_id": "gen-1796489130-IJQzp9C1RDW5UfiQbGJF",
+              "finish_reason": "stop",
+              "reasoning_tokens": 88,
+              "reasoning_present": true,
+              "upstream_provider": "Alibaba"
+            }
+          ],
+          "totals": {
+            "calls": 1,
+            "total_tokens": 6743,
+            "prompt_tokens": 5583,
+            "reasoning_tokens": 88,
+            "completion_tokens": 1160
+          }
+        }
+      }
+    ],
+    "artifacts": [
+      "verified_analysis.json",
+      "llm_usage.json"
+    ],
+    "analysis_method": "scipy.optimize.root; central finite-difference Jacobian; numpy.linalg.eigvals",
+    "analysis_limits": [
+      "candidate equilibria only, not exhaustive",
+      "no global stability or chaos proof",
+      "not a trajectory simulation or Lyapunov exponent calculation",
+      "forced v4 correctly rejected as non_autonomous"
+    ]
+  },
+  "engineering_checks": {
+    "core_tests": 346,
+    "backend_tests": 22,
+    "ruff_core_backend": "passed",
+    "production_public_smoke": "passed"
+  },
+  "limitations": [
+    "post-release uncontrolled case, not a paired model comparison",
+    "different dates and pipeline revisions; no confirmatory inference",
+    "no fixed upstream provider across the case",
+    "stored simulations absent in the reviewed user conversation",
+    "no independent human scientific-answer rating",
+    "compact manifest does not replace raw production artifacts"
+  ]
+}

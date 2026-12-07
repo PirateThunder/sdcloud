@@ -121,6 +121,15 @@ class GeneratorClient:
         except ValidationError as exc:
             raise GeneratorError("generator returned an invalid job") from exc
 
+    async def analyze(self, kind: Literal["facts", "equilibria"], document: dict) -> dict:
+        if kind not in {"facts", "equilibria"}:
+            raise GeneratorError("analysis kind is not allowed")
+        response = await self._request("POST", f"/api/v1/analysis/{kind}", json={"model": document})
+        result = self._json(response)
+        if result.get("kind") != kind or not isinstance(result.get("result"), dict):
+            raise GeneratorError("generator returned an invalid analysis result")
+        return result["result"]
+
     async def get_job(self, job_id: str) -> CoreJobInfo:
         response = await self._request("GET", f"/api/v1/jobs/{job_id}")
         try:

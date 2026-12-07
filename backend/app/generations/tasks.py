@@ -120,6 +120,11 @@ async def execute_generation(
         )
         raw_response = await client.get_result(job.job_id)
         response = ConversationResultSnapshot.model_validate(raw_response)
+        mode = generation.request.get("mode", "auto")
+        if mode == "answer" and response.model is not None:
+            raise ValueError("answer mode cannot create a model version")
+        if mode == "update" and response.model is None:
+            raise ValueError("update mode did not produce a model")
         exports = {}
         if response.model is not None:
             for export_format, filename in _EXPORT_FILES.items():
@@ -189,6 +194,7 @@ async def _save_result(
     generation.lease_owner = None
     generation.lease_expires_at = None
     generation.usage = job.manifest.get("usage") if isinstance(job.manifest, dict) else None
+    generation.result_kind = response.kind
     message.content = response.assistant_text
     message.status = RunStatus.DONE.value
     conversation.last_message_at = now

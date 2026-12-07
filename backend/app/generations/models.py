@@ -33,6 +33,8 @@ class Generation(Base):
     stage: Mapped[str | None] = mapped_column(String(100), nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     usage: Mapped[dict | None] = mapped_column(JSONBVariant, nullable=True)
+    origin: Mapped[str] = mapped_column(String(20), default="web")
+    result_kind: Mapped[str | None] = mapped_column(String(20), nullable=True)
     attempt: Mapped[int] = mapped_column(Integer, default=1)
     lease_owner: Mapped[str | None] = mapped_column(String(64), nullable=True)
     lease_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

@@ -43,6 +43,8 @@
 
 Вклад предложенного подхода относительно прямой LLM-генерации оценивается controlled ablation на зафиксированном corpus. Сравнение direct с typed/pattern pipeline измеряет совокупный эффект multistage prompting, ModelBrief, ComponentPlan, pattern library и deterministic builders, а не изолированный эффект одного представления. Ограниченный Vensim importer является инженерным вкладом в interoperability, а не самостоятельным доказательством качества LLM-генерации. Результаты для конкретной модели и конфигурации inference не обобщаются автоматически на другие checkpoint или произвольные предметные области.
 
+После controlled экспериментов добавлены детерминированная AST-сводка фактов модели, численный анализ кандидатов в равновесия и сохранение token/reasoning usage. Они усиливают проверяемость scientific chat, но относятся к post-release engineering hardening: Qwen4 production case и новые инструменты не входят в controlled проценты и не создают основания пересчитывать их задним числом.
+
 \section*{Исследовательские вопросы}
 
 \begin{itemize}

@@ -9,8 +9,43 @@
 Коммиты с заметными изменениями — с версией в сообщении: `x.y.z - что сделано`.
 Для каждой записи указываем изменения, затронутые модули и выполненные проверки.
 
+## 0.7.0 — 2026-12-07
+
+- **Публичный REST API v1**: добавлен изолированный `/public/v1` с API keys и scopes,
+  единым error envelope, пагинацией, идемпотентностью, rate/active limits и ownership.
+  Реализованы генерация, беседы с `auto|answer|update`, версии, simulations, retry,
+  JSON/Python/Vensim/XMILE/CSV exports, AST facts и numerical equilibria. Отдельные
+  OpenAPI/Scalar не содержат внутренних auth/gen-api endpoints; Caddy публикует на API-host
+  только `/public/*`, `/health` и `/ready`. Идемпотентность сохраняется на срок жизни
+  операции, а не удаляется через 24 часа. Production rollout не выполнялся.
+- **MCP, skill и installer**: добавлен Node 20+ MCP-сервер на официальном SDK 1.32.2,
+  18 инструментов, ограниченное ожидание без повторного POST, progress и atomic exports
+  без скрытой перезаписи. Источник skill — `skills/sdcloud-system-dynamics`; distribution
+  синхронизируется по manifest/SHA-256 перед frontend build. Installer работает без sudo,
+  использует npm ci/lockfile и не печатает ключи. Пакет `@sdcloudai/mcp` не опубликован.
+- **Frontend для интеграций**: добавлены `/api-keys` с one-time reveal/copy/revoke и
+  публичный `/developers` quickstart. Полный ключ не сохраняется в localStorage и удаляется
+  из DOM после закрытия modal. Проверяются hash-only хранение, scopes, replay/conflict,
+  quotas, modes, exports, ownership, MCP tools/list, timeout, installer и executable symlink.
+  Все запуски тестов используют fixtures/mock REST, без новых LLM-расходов.
+  Проверки: **350 core, 29 backend и 13 frontend tests**, 9 MCP/CLI/installer tests;
+  Ruff, Biome, TypeScript, Next.js и Docker frontend builds зелёные. Alembic migration
+  upgrade/downgrade/upgrade, production Compose/Caddy preflight на отдельном fixture env
+  прошли; production не изменялся.
+
 ## Unreleased — 2026-11-15
 
+- **PRD публичных интеграций**: добавлен `PRD-public-api.md` — отдельный `/public/v1`,
+  API keys со scopes, idempotency, quotas, canonical model/version/export endpoints,
+  generations/simulations, AST facts и equilibrium analysis, публичный OpenAPI/Scalar,
+  MCP-сервер, `sdcloud-system-dynamics` skill и воспроизводимый installer. Документ
+  содержит security/contract tests, E2E и этапы внедрения. Это проектный план, а не
+  заявление о реализованном публичном API или опубликованном npm-пакете.
+- **Актуализация диплома и статьи**: добавлены production deployment, Qwen4 Lorenz case,
+  narrative validity, verified AST/numerical analysis и usage. Диплом — **78 страниц и
+  35 источников**, англоязычная статья — **12 страниц и 18 источников**. Оба PDF собраны,
+  citations/references проверены; article overfull boxes отсутствуют. Source-backed case —
+  `evaluation/production-qwen4-lorenz-case.json`; controlled rates не пересчитывались.
 - **Verified scientific chat и LLM usage**: факты модели формируются из canonical AST;
   равновесия/eigenvalues вычисляются SciPy/NumPy с явными ограничениями. Backend передаёт
   canonical documents последних версий для сравнения. Core success/error manifests и
@@ -19,7 +54,8 @@
   chat answers, version artifacts и CLI usage. Это tooling change, не новый quality benchmark.
   Полные проверки: **346 core и 22 backend tests**, Ruff core/backend, `git diff --check`;
   реальный `chat.py` CLI smoke с двумя canonical versions и всеми четырьмя сохранёнными
-  Lorenz-документами прошёл. Production deployment этих изменений ещё не выполнялся.
+  Lorenz-документами прошёл. Изменения развёрнуты на production; verified responses,
+  analysis/usage artifacts и отсутствие новых версий при answer подтверждены smoke.
 - **Локальный и production deployment**: добавлены Caddy-маршруты для `sdcloudai.fun`,
   `www`, `app` и `api`, а также локальные `*.localhost:8080`. App-пути направляются на
   отдельный поддомен; `generation_core`, PostgreSQL и Redis наружу не публикуются.
@@ -27,15 +63,15 @@
   профилей и единый `--env-file` для запуска/backup. Production workers и watchdogs
   запрещают dev OTP; generation worker по умолчанию использует concurrency 1.
   Production DB/Redis/work/Caddy volumes отделены от локальных. Оба preflight,
-  Docker production frontend build и изолированный local Compose smoke прошли:
-  проверены лендинг, redirects, API readiness, OTP verify и refresh-cookie через Caddy.
-  Внешние DNS/ACME/SMTP не выполнялись.
+  Docker production frontend build и изолированный local Compose smoke прошли.
+  Реальный VPS deployment, DNS/ACME, Beget SMTP/OTP и полный публичный product E2E
+  впоследствии выполнены; стенд доступен на `sdcloudai.fun`.
 - **Англоязычная научная статья**: добавлена `paper/articles/hybrid-sd-generation/main.tex`
   о hybrid constrained generation и bounded repair. Использованы только controlled
   результаты; post-hoc strata, ограничения pattern shortcut и отсутствие человеческой
-  оценки раскрыты явно. PDF — 10 страниц, 15 источников; ошибок, неопределённых ссылок
-  и overfull boxes нет. Некорректный 63-символьный Ministral pipeline identifier
-  отмечен в разделе воспроизводимости; исходный analysis JSON не изменялся.
+  оценки раскрыты явно. Первоначальный PDF — 10 страниц, 15 источников; актуальная
+  расширенная версия указана в записи выше. Некорректный 63-символьный Ministral pipeline
+  identifier отмечен в разделе воспроизводимости; исходный analysis JSON не изменялся.
 - **Reference-based evaluation без обязательных экспертов**: добавлены source-backed corpus,
   `reference_evaluation.py` и отдельный `reference_evaluation_protocol.json`. Метрики
   проверяют stocks/constants, коэффициенты, начальные значения, units, ОДУ, время и

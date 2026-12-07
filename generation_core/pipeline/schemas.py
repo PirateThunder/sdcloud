@@ -622,6 +622,13 @@ class GenerationRequest(ContractModel):
 
 class ConversationRequest(GenerationRequest):
     analysis_models: list[ModelDocument] = Field(default_factory=list, max_length=12)
+    mode: Literal["auto", "answer", "update"] = "auto"
+
+    @model_validator(mode="after")
+    def check_update_mode(self) -> ConversationRequest:
+        if self.mode == "update" and self.base_model is None:
+            raise ValueError("update mode requires a base model")
+        return self
 
 
 class MessageDecision(ContractModel):

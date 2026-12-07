@@ -1,9 +1,12 @@
 # PRD: переписывание sdCloud на модульно-микросервисную архитектуру
 
-**Статус:** generation_core, backend и frontend 0.6.2 реализованы; OpenRouter и локальная 30B прошли quality targets на original и held-out corpus; production HTTPS/SMTP profile подготовлен, внешний deployment не выполнен
+**Статус:** generation_core, backend и frontend 0.7.0 реализованы; OpenRouter и локальная 30B прошли quality targets на original и held-out corpus; production развёрнут на sdcloudai.fun с HTTPS, SMTP/OTP и Qwen4, verified scientific chat и usage проверены на стенде
 **Порядок реализации:** `generation_core → backend → frontend`  
 **Источник функциональности:** `../sdcloud_old/code`  
 **Архитектурные ориентиры:** `../piratepress`, `../piratepitch`
+**Связанные планы:** [PRD-public-api.md](PRD-public-api.md) — публичный REST API, MCP,
+agent skill, API keys, квоты, OpenAPI, установка и критерии приёмки; MVP реализован и
+проверен локально, production rollout остаётся отдельным этапом.
 
 ## 1. Контекст
 
@@ -31,7 +34,8 @@ sdCloud — AI-ассистент, который превращает текс�
 
 - Редактор CLD/SFD и ручное редактирование уравнений.
 - Multi-agent/self-reflection контур, fine-tuning и обучение на пользовательских правках.
-- Telegram/VK-боты, Mini Apps, биллинг, публичный API для сторонних клиентов.
+- Telegram/VK-боты, Mini Apps и биллинг. Публичный API вынесен в отдельный
+  [PRD-public-api.md](PRD-public-api.md) и не смешивается с первоначальным пользовательским MVP.
 - WebSocket/SSE-стриминг; в первой версии используется polling.
 - Совместимость старых HTTP-контрактов «один в один»: backend и frontend выпускаются согласованно.
 - Автоматическая симуляция после каждой генерации; симуляция остаётся отдельным действием пользователя.
@@ -695,8 +699,9 @@ Backend gate из `generation_core/PRD.md` выполнен: backend испол�
 - Оба preflight и `caddy validate` проходят. Изолированный local Compose стек собран
   и проверен по HTTP: лендинг, redirects, API readiness, OTP verify и refresh-cookie
   работают через Caddy; тестовые контейнеры и volumes после проверки удалены.
-  DNS, публичные сертификаты, реальная SMTP-доставка и внешний cutover остаются действиями
-  владельца стенда и не считаются выполненными локальной проверкой.
+  Впоследствии выполнен реальный VPS deployment с DNS/ACME и Beget SMTP/OTP; публичный
+  product E2E прошёл на `sdcloudai.fun`. Нагрузочный и долговременный reliability-test
+  не проводились.
 
 ## 25. Проверенный scientific chat и LLM observability (Unreleased)
 
@@ -715,3 +720,7 @@ Backend gate из `generation_core/PRD.md` выполнен: backend испол�
 - Regression tests проверяют Lorenz при rho=28/14, точные eigenvalues origin, stable_focus для
   C±, non-autonomous forced model, замену выдуманного LLM numeric answer и артефакт сравнения.
   Новых benchmark или заявлений о повышении generative quality этот tooling change не создаёт.
+- Production case и usage зафиксированы в `evaluation/production-qwen4-lorenz-case.json` с
+  классом `uncontrolled_descriptive_not_confirmatory`. Диплом и англоязычная статья обновлены:
+  controlled rates сохранены, а deployment/Qwen4/verified analysis представлены как более
+  поздние descriptive и engineering результаты.

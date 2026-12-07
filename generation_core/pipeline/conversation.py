@@ -86,7 +86,9 @@ async def _respond_to_message_once(
     workdir: Path | None = None,
     max_repairs: int | None = None,
 ) -> ConversationResponse:
-    repairs = max_repairs if max_repairs is not None else int(os.environ.get("LLM_MAX_REPAIRS", "3"))
+    repairs = (
+        max_repairs if max_repairs is not None else int(os.environ.get("LLM_MAX_REPAIRS", "3"))
+    )
     budget = _RepairBudget(max(0, min(repairs, 3)))
     _save_stage(workdir, "message")
     base_model = model_context(request.base_model) if request.base_model else "null"
@@ -99,6 +101,7 @@ async def _respond_to_message_once(
             base_model=base_model,
             verified_context=verified_context,
             description=request.description,
+            mode=request.mode,
         ),
         system="You are a helpful system dynamics assistant. Return only JSON.",
         temperature=0.2,
@@ -108,6 +111,13 @@ async def _respond_to_message_once(
         workdir=workdir,
     )
     _save_stage(workdir, "message", decision.model_dump(mode="json"))
+
+    if request.mode == "update" and request.base_model is None:
+        raise ValueError("update mode requires a base model")
+    if request.mode == "answer":
+        decision = decision.model_copy(update={"action": "answer"})
+    elif request.mode == "update":
+        decision = decision.model_copy(update={"action": "update"})
 
     if decision.action in {"answer", "clarify"}:
         if decision.action == "answer" and response_mode is not None:

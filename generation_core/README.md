@@ -4,7 +4,7 @@
 системно-динамических моделей. Работает через CLI и внутренний REST API, не импортирует
 backend и не зависит от frontend.
 
-Версия — **0.6.2**. Исходная спецификация — [PRD.md](PRD.md).
+Версия — **0.7.0**. Исходная спецификация — [PRD.md](PRD.md).
 
 ## Что реализовано
 
@@ -39,7 +39,10 @@ backend и не зависит от frontend.
   validated pattern, а initial/constants сохраняются. Остальные модели используют LLM pipeline.
 - Канонические SI и составные units, безопасная нормализация unquoted numeric arithmetic
   через DSL без `eval`, behavioral oracles и independent corpus из 14 предметных областей.
-- Контекстные ответы, уточнения и редактирование существующей модели.
+- Контекстные ответы, уточнения и редактирование существующей модели. Режимы `answer` и
+  `update` принудительно запрещают/требуют новую версию независимо от ошибки LLM decision.
+- Внутренние `POST /api/v1/analysis/facts` и `/analysis/equilibria` используются backend;
+  как и jobs, они защищены внутренним `X-API-Key` и не публикуются напрямую.
 - Симуляции через PySD/SciPy: Euler, RK4, RK45, DOP853, LSODA и BDF.
 - Сценарии, seeded sensitivity analysis и calibration по наблюдениям.
 - Импорт Vensim/XMILE, экспорт JSON/Python/Vensim/XMILE и результатов в CSV.

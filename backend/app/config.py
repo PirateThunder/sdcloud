@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     watchdog_interval_seconds: int = 5
     generation_per_hour: int = 30
     simulation_per_hour: int = 120
+    public_post_per_minute: int = 20
+    public_get_per_minute: int = 120
+    public_active_generations: int = 2
+    public_active_simulations: int = 4
 
     @property
     def cors_origin_list(self) -> list[str]:

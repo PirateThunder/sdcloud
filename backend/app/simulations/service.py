@@ -100,7 +100,12 @@ async def create_simulation(
 
 
 async def retry_simulation(
-    db: AsyncSession, redis: Redis, user: User, previous: Simulation
+    db: AsyncSession,
+    redis: Redis,
+    user: User,
+    previous: Simulation,
+    *,
+    idempotency_key: str | None = None,
 ) -> Simulation:
     if previous.status != RunStatus.ERROR.value:
         raise ConflictError("only failed simulations can be retried")
@@ -109,7 +114,7 @@ async def retry_simulation(
         owner_id=user.id,
         model_version_id=previous.model_version_id,
         retry_of_id=previous.id,
-        idempotency_key=f"retry:{previous.id}:{uuid.uuid4().hex}",
+        idempotency_key=idempotency_key or f"retry:{previous.id}:{uuid.uuid4().hex}",
         request_hash=previous.request_hash,
         request=previous.request,
         attempt=previous.attempt + 1,

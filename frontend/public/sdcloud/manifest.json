@@ -1,0 +1,11 @@
+{
+  "mcp_version": "0.1.0",
+  "api_version": "1",
+  "files": {
+    "mcp/index.js": "83b6033c779ad50004652db316f759356ed594081c98ee4cd9bc857bd4703f34",
+    "mcp/package.json": "6124b3245a869783613aab3bc803497b72aa374d0289aca120a49b6464bf3e89",
+    "mcp/package-lock.json": "95151f733e01203ec1f50193f455c9fb5eb5872b505632b938e8f6f3e46f0b06",
+    "mcp/README.md": "64d44410e8563f03529dde04544ebb8f8659a98b56c5a7b5ea1825c26192e8f1",
+    "skill/SKILL.md": "7d61ec1bafa7fd9d992523d3c59c86419db372f7cafa730a9296ccf6f2d3d42d"
+  }
+}

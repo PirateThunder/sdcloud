@@ -1,10 +1,12 @@
 {
   "name": "sdcloud-frontend",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/prepare-agent-distribution.mjs",
+    "sync:agents": "bash ../scripts/sync-agent-distribution.sh",
     "build": "next build",
     "start": "next start",
     "lint": "biome check",

@@ -256,3 +256,25 @@ uv run python tests/live_e2e.py \
 \end{lstlisting}
 
 Сценарий проверяет OTP и refresh, создание беседы, три упорядоченных сообщения и идемпотентный replay, контекстный ответ без модели, вторую версию после правки, симуляцию, Python/Vensim/XMILE exports и запрет доступа другого пользователя. Фактический изолированный прогон завершился 46 HTTP-шагами и 28 успешными проверками; его volumes и контейнеры удалены после теста.
+
+\section{Production case и verified analysis}
+
+Production env остаётся вне Git. Проверка конфигурации и запуск выполняются командами:
+\begin{lstlisting}[language=bash]
+cp deploy/production.env.example deploy/production.env
+deploy/check-production.sh
+docker compose --env-file deploy/production.env \
+  -f docker-compose.yml -f docker-compose.production.yml up --build -d
+\end{lstlisting}
+
+Фактический стенд использует \codeid{sdcloudai.fun}, app/api-поддомены, Beget SMTP и OpenRouter \codeid{qwen/qwen4-35b-a3b}. Публичный smoke проверил реальную доставку OTP, вход/refresh/logout, беседу, генерацию, exports и симуляцию. Эти сведения подтверждают deployment, а не генеративное качество на контрольном corpus.
+
+Для локальной проверки новых алгоритмов без LLM:
+\begin{lstlisting}[language=bash]
+cd generation_core
+uv run pytest tests/test_model_analysis.py tests/test_llm.py tests/test_cli.py
+\end{lstlisting}
+
+При broad model-fact и numerical-analysis запросах чат сохраняет \codeid{verified\_analysis.json}; success/error runs сохраняют \codeid{llm\_usage.json} и \codeid{manifest.usage}. Backend передаёт до 12 последних canonical documents, численный отчёт использует до четырёх. Reasoning content не записывается.
+
+Descriptive case зафиксирован в \codeid{evaluation/production-qwen4-lorenz-case.json} вместе с Generation/Job IDs, hashes, timings, semantic diffs и usage. Он явно имеет класс \codeid{uncontrolled\_descriptive\_not\_confirmatory}. Старые controlled reports, corpus, pipeline hashes и проценты не изменялись.

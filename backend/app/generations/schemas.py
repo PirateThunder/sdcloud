@@ -17,6 +17,8 @@ class GenerationOut(BaseModel):
     stage: str | None
     error: str | None
     attempt: int
+    origin: str = "web"
+    result_kind: Literal["answer", "clarification", "model"] | None = None
     model_version_id: uuid.UUID | None = None
     created_at: datetime
     started_at: datetime | None
@@ -100,7 +102,7 @@ class TimeSeriesInput(BaseModel):
 
 
 class SimulationParametersInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     engine: Literal["auto", "pysd", "scipy"] = "auto"
     integration_method: Literal["euler", "rk4", "rk45", "dop853", "lsoda", "bdf"] = "euler"

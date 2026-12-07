@@ -37,10 +37,12 @@ async def fake_redis():
 
 @pytest.fixture(autouse=True)
 async def database():
+    await engine.dispose()
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
         await connection.run_sync(Base.metadata.create_all)
     yield
+    await engine.dispose()
 
 
 @pytest.fixture(autouse=True)

@@ -6,8 +6,9 @@ AI-ассистент для системной динамики: превращ
 calibration и экспорт в открытые форматы.
 
 Монорепозиторий состоит из независимого движка генерации, продуктового backend и
-браузерного интерфейса. Текущая версия — **0.6.2**, статус — production profile
-подготовлен, но внешний deployment с реальными доменом и SMTP не выполнялся.
+браузерного интерфейса. Текущая версия — **0.7.0**; production развёрнут на
+**https://sdcloudai.fun** с HTTPS, SMTP/OTP и Qwen4 через OpenRouter. Нагрузочное и
+долговременное reliability-тестирование не проводилось.
 
 ## Возможности
 
@@ -30,6 +31,10 @@ calibration и экспорт в открытые форматы.
   Python/Vensim/XMILE.
 - Регистрация и вход по email/OTP; гостевого доступа нет.
 - Приватные беседы, модели, неизменяемые версии и запуски симуляций.
+- Публичный `/public/v1`: API keys со scopes, контекстные `auto|answer|update`, экспорты,
+  facts/equilibria, OpenAPI/Scalar и ограничения частоты/активных задач.
+- MCP-сервер на Node 20+ с 18 tools, skill `sdcloud-system-dynamics` и installer без sudo.
+  Код и локальные контрактные проверки готовы; production rollout и npm-публикация не выполнялись.
 
 ## Состав
 
@@ -37,11 +42,16 @@ calibration и экспорт в открытые форматы.
 |---|---|---|---|
 | `generation_core/` | Движок генерации, симуляции и анализа; CLI и внутренний REST API | Python 3.13, FastAPI, PySD, SciPy, PostgreSQL, Redis, Taskiq | [README](generation_core/README.md) · [PRD](generation_core/PRD.md) |
 | `backend/` | Пользователи, email/OTP, беседы, модели, версии и запуски симуляций | Python 3.13, FastAPI, SQLAlchemy, PostgreSQL, Redis, Taskiq | [README](backend/README.md) |
-| `frontend/` | Лендинг и браузерное рабочее пространство | Next.js 16, React 19, TypeScript, Bun, FSD, Tailwind CSS | [README](frontend/README.md) |
+| `frontend/` | Лендинг, рабочее пространство, API keys и developers quickstart | Next.js 16, React 19, TypeScript, Bun, FSD, Tailwind CSS | [README](frontend/README.md) |
+| `mcp/` | MCP stdio interface к публичному API | Node 20+, официальный MCP SDK, Zod | [README](mcp/README.md) |
+| `skills/` | Исходник агентского playbook | Agent Skills | [SKILL](skills/sdcloud-system-dynamics/SKILL.md) |
 
 Дополнительные документы:
 
 - [PRD.md](PRD.md) — требования, архитектура и критерии приёмки всего продукта.
+- [PRD-public-api.md](PRD-public-api.md) — контракт публичного REST API, API keys/scopes,
+  MCP-сервера, agent skill, установщика и критериев приёмки. MVP реализован локально;
+  production rollout и npm-публикация отдельно не выполнялись.
 - [CHANGELOG.md](CHANGELOG.md) — история заметных изменений.
 - [.env.example](.env.example) — шаблон конфигурации без реальных секретов.
 - [evaluation/controlled-local-qwen3.json](evaluation/controlled-local-qwen3.json) —
@@ -65,6 +75,9 @@ calibration и экспорт в открытые форматы.
   `cluster_permutation_holm_pvalue` из cluster reanalysis.
 - [evaluation/release-0.6.2.json](evaluation/release-0.6.2.json) — релизный манифест:
   archives, hardening, expert handoff, production smoke и внешние блокеры.
+- [evaluation/production-qwen4-lorenz-case.json](evaluation/production-qwen4-lorenz-case.json) —
+  source-backed uncontrolled production case: deployment, Qwen4, Generation/Job IDs, hashes,
+  timings, semantic diffs, narrative review и verified-chat usage; не confirmatory benchmark.
 - [evaluation/post-benchmark-hardening.json](evaluation/post-benchmark-hardening.json) —
   targeted regression без LLM/GPU, не новый benchmark.
 - [evaluation/controlled-local-qwen3-artifacts.sha256](evaluation/controlled-local-qwen3-artifacts.sha256)
@@ -102,6 +115,30 @@ generation_core gen-api :58312 ──────────► gen-db / Postgr
 - backend и generation_core имеют отдельные PostgreSQL, Redis и миграции;
 - длительные задачи выполняют workers, а не HTTP-запросы;
 - generation_core — внутренний сервис, а не публичный API конечных пользователей.
+
+## Публичный API и агенты
+
+Целевой REST base — `https://api.sdcloudai.fun/public/v1`; reference —
+`https://api.sdcloudai.fun/public/v1/docs`. Управление ключами находится в приложении на
+`/api-keys`, краткий quickstart — `/developers`. Полный ключ показывается один раз, а в БД
+сохраняется SHA-256. Для всех POST нужен `Idempotency-Key`; повтор не создаёт новую операцию.
+
+```bash
+# После получения ключа и запуска соответствующего backend:
+curl -sS https://api.sdcloudai.fun/public/v1/me \
+  -H "X-API-Key: $SDCLOUD_API_KEY"
+
+# Локальная установка MCP из репозитория:
+cd mcp && npm ci --ignore-scripts
+SDCLOUD_API_KEY=... npm run healthcheck
+
+# MCP + skill в $HOME (после публикации нового frontend):
+curl -fsSL https://sdcloudai.fun/install.sh | bash
+```
+
+Эти production URL ещё требуют rollout текущих локальных изменений. `@sdcloudai/mcp`
+не опубликован в npm; прямой доступ к внутреннему generation_core не предоставляется.
+Подробности — [MCP README](mcp/README.md) и [skill](skills/sdcloud-system-dynamics/SKILL.md).
 
 ## Быстрый старт
 
@@ -228,6 +265,7 @@ backend и generation_core используют порты `54733`, `61230` и `
 | `generation_core/` | `uv run pytest` | `uv run ruff check .` |
 | `backend/` | `uv run pytest` | `uv run ruff check .` |
 | `frontend/` | `bun run test` | `bun run lint`, `bunx tsc --noEmit`, `bun run build` |
+| `mcp/` | `npm test` | `node --check index.js`, `npm ci` по lockfile |
 
 Браузерные E2E-тесты frontend требуют работающий стек с локальным OTP и собранное
 приложение:
@@ -272,7 +310,7 @@ secrets, SMTP host и sender. Наружу доступны только пор�
 | `sdcloudai.fun` | Лендинг; `/login`, `/chat`, `/models` ведут на app-поддомен |
 | `www.sdcloudai.fun` | Постоянный редирект на apex |
 | `app.sdcloudai.fun` | Email/OTP и рабочее пространство; `/` ведёт на `/chat` |
-| `api.sdcloudai.fun` | Backend API; production OpenAPI/docs отключены |
+| `api.sdcloudai.fun` | Только `/public/*`, `/health`, `/ready`; публичные OpenAPI/Scalar на `/public/v1`, внутренние `/api/*` возвращают 404 |
 
 Перед запуском создайте A-записи для `sdcloudai.fun`, `www.sdcloudai.fun`,
 `app.sdcloudai.fun` и `api.sdcloudai.fun` на IP VPS. При использовании IPv6 также
@@ -322,9 +360,10 @@ deploy/backup.sh
 не удаляя старые копии. Храните копии и `deploy/production.env` независимо и защищённо.
 Восстановление проверяйте на отдельном окружении перед production-заменой.
 
-Реальный внешний deployment, DNS/ACME и SMTP-доставка в этом репозитории не
-выполнялись. Проверены оба preflight, production frontend build и изолированный
-local Compose smoke: лендинг, redirects, API readiness, OTP verify и refresh-cookie.
+Реальный VPS deployment, DNS/ACME и Beget SMTP-доставка выполнены. Публичный E2E
+подтвердил OTP/refresh/logout, беседу, генерацию, модель, exports и симуляцию; после
+verified-chat обновления также проверены AST/numerical responses и usage artifacts.
+Это один демонстрационный стенд, а не нагрузочный или долговременный reliability-тест.
 
 ## Текущие ограничения
 

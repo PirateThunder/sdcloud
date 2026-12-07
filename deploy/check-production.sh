@@ -101,5 +101,5 @@ docker run --rm --network none \
   -e SDCLOUD_TLS_EMAIL \
   -v "$root/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
   "$image" caddy validate --config /etc/caddy/Caddyfile
-bash -n deploy/backup.sh deploy/check-local.sh
+bash -n deploy/backup.sh deploy/check-local.sh frontend/public/install.sh scripts/sync-agent-distribution.sh
 printf '%s\n' "production preflight passed; no services were started"

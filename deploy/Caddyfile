@@ -18,7 +18,7 @@ sdcloudai.fun {
 	encode zstd gzip
 	import security_headers
 
-	@application path /login /chat /chat/* /models /models/* /model-versions /model-versions/*
+	@application path /login /chat /chat/* /models /models/* /model-versions /model-versions/* /api-keys /developers
 	redir @application https://app.sdcloudai.fun{uri} permanent
 
 	handle /api/* {
@@ -53,5 +53,20 @@ app.sdcloudai.fun {
 api.sdcloudai.fun {
 	encode zstd gzip
 	import security_headers
-	reverse_proxy back-api:61230
+
+	handle /public/* {
+		reverse_proxy back-api:61230
+	}
+
+	handle /health {
+		reverse_proxy back-api:61230
+	}
+
+	handle /ready {
+		reverse_proxy back-api:61230
+	}
+
+	handle {
+		respond 404
+	}
 }

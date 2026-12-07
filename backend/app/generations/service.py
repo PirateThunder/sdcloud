@@ -52,8 +52,14 @@ async def create_generation(
     conversation: Conversation,
     content: str,
     idempotency_key: str,
+    *,
+    mode: str = "auto",
+    assumption_policy: str = "allow_inferred",
+    origin: str = "web",
 ) -> tuple[Generation, bool]:
     description = content.strip()
+    if not description:
+        raise HTTPException(422, "content must not be blank")
     history_rows = list(
         (
             await db.scalars(
@@ -81,12 +87,19 @@ async def create_generation(
         ).all()
     )
     base_version = analysis_versions[0] if analysis_versions else None
+    if mode not in {"auto", "answer", "update"}:
+        raise ValueError("invalid message mode")
+    if assumption_policy not in {"allow_inferred", "require_explicit"}:
+        raise ValueError("invalid assumption policy")
+    if mode == "update" and base_version is None:
+        raise ConflictError("update mode requires an existing model version")
     payload = {
         "description": description,
         "history": history,
         "base_model": base_version.document if base_version else None,
         "analysis_models": [item.document for item in reversed(analysis_versions)],
-        "assumption_policy": "allow_inferred",
+        "assumption_policy": assumption_policy,
+        "mode": mode,
     }
     payload_hash = request_hash(payload)
     existing = await db.scalar(
@@ -95,10 +108,7 @@ async def create_generation(
         )
     )
     if existing is not None:
-        if (
-            existing.conversation_id != conversation.id
-            or existing.request.get("description") != description
-        ):
+        if not _same_message_request(existing, conversation, description, mode, assumption_policy):
             raise ConflictError("Idempotency-Key was already used with a different request")
         return existing, False
     await check_generation_rate(redis, user)
@@ -120,6 +130,7 @@ async def create_generation(
         idempotency_key=idempotency_key,
         request_hash=payload_hash,
         request=payload,
+        origin=origin,
     )
     db.add(generation)
     now = utc_now()
@@ -136,14 +147,27 @@ async def create_generation(
                 Generation.owner_id == user.id, Generation.idempotency_key == idempotency_key
             )
         )
-        if (
-            existing is None
-            or existing.conversation_id != conversation.id
-            or existing.request.get("description") != description
+        if existing is None or not _same_message_request(
+            existing, conversation, description, mode, assumption_policy
         ):
             raise ConflictError("Idempotency-Key conflict") from None
         return existing, False
     return generation, True
+
+
+def _same_message_request(
+    generation: Generation,
+    conversation: Conversation,
+    description: str,
+    mode: str,
+    assumption_policy: str,
+) -> bool:
+    return (
+        generation.conversation_id == conversation.id
+        and generation.request.get("description") == description
+        and generation.request.get("mode", "auto") == mode
+        and generation.request.get("assumption_policy", "allow_inferred") == assumption_policy
+    )
 
 
 async def generation_out(db: AsyncSession, generation: Generation) -> GenerationOut:
@@ -160,6 +184,8 @@ async def generation_out(db: AsyncSession, generation: Generation) -> Generation
         stage=generation.stage,
         error=generation.error,
         attempt=generation.attempt,
+        origin=generation.origin,
+        result_kind=generation.result_kind,
         model_version_id=version.id if version else None,
         created_at=generation.created_at,
         started_at=generation.started_at,
@@ -168,7 +194,12 @@ async def generation_out(db: AsyncSession, generation: Generation) -> Generation
 
 
 async def retry_generation(
-    db: AsyncSession, redis: Redis, user: User, previous: Generation
+    db: AsyncSession,
+    redis: Redis,
+    user: User,
+    previous: Generation,
+    *,
+    idempotency_key: str | None = None,
 ) -> Generation:
     if previous.status != RunStatus.ERROR.value:
         raise ConflictError("only failed generations can be retried")
@@ -187,9 +218,10 @@ async def retry_generation(
         user_message_id=previous.user_message_id,
         assistant_message_id=assistant.id,
         retry_of_id=previous.id,
-        idempotency_key=f"retry:{previous.id}:{uuid.uuid4().hex}",
+        idempotency_key=idempotency_key or f"retry:{previous.id}:{uuid.uuid4().hex}",
         request_hash=previous.request_hash,
         request=previous.request,
+        origin=previous.origin,
         attempt=previous.attempt + 1,
     )
     db.add(generation)

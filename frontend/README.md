@@ -4,7 +4,7 @@
 для контекстного чата, просмотра моделей, CLD/SFD, уравнений и симуляций.
 Обращается только к backend через same-origin `/api/*`.
 
-Версия — **0.6.2**. Запуск всего продукта — [корневой README](../README.md).
+Версия — **0.7.0**. Запуск всего продукта — [корневой README](../README.md).
 
 ## Возможности
 
@@ -18,6 +18,9 @@
 - Интерактивные графики Recharts, выбор переменных и экспорт CSV.
 - Экспорт Python/Vensim/XMILE при поддержке конкретной моделью.
 - Светлая/тёмная тема, состояния загрузки и ошибок.
+- Управление API-ключами `/api-keys`: создание read/write, one-time reveal/copy, отзыв;
+  полный ключ не сохраняется в localStorage и удаляется из DOM после закрытия modal.
+- Публичный quickstart `/developers` для REST, MCP и agent skill.
 
 ## Стек
 
@@ -40,6 +43,8 @@
 | `/models` | Библиотека моделей |
 | `/models/{id}` | Версии модели |
 | `/model-versions/{id}` | Уравнения, диаграммы, код и симуляции версии |
+| `/api-keys` | Управление ключами публичного API |
+| `/developers` | Публичный REST/MCP/skill quickstart |
 
 Все рабочие маршруты защищены auth gate. Access token хранится в памяти, а не в
 localStorage; после перезагрузки сессия восстанавливается через HttpOnly refresh
@@ -98,7 +103,10 @@ Playwright повторно использует сервер на `127.0.0.1:56
 `bun run start --port 56556`. Для production-сборки перед повторным E2E после
 изменений снова выполните `bun run build`.
 
-Скрипты npm: `dev`, `build`, `start`, `lint`, `format`, `test`, `test:e2e`.
+Скрипты npm: `dev`, `build`, `start`, `lint`, `format`, `test`, `test:e2e`,
+`sync:agents`. Перед `build` автоматически синхронизируются MCP/skill из корня и
+проверяются SHA-256; в frontend-only Docker context проверяется уже синхронизированный
+`public/sdcloud/manifest.json`. Публичные копии не редактируются вручную.
 Команда `bun run format` изменяет файлы и применяется только для намеренного
 форматирования.
 
@@ -117,7 +125,8 @@ src/
       api/                HTTP-клиент, refresh и downloads
       lib/                Общие утилиты
       ui/                 Базовые UI-компоненты и KaTeX
-public/                   Статические ассеты
+public/                   Статические ассеты, installer и generated agent distribution
+scripts/                  Проверка/синхронизация дистрибутива перед build
 tests/                    Vitest unit/component tests
 e2e/                      Playwright-сценарии
 ```

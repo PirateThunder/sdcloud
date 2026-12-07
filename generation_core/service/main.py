@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 
 from version import VERSION
 
+from .analysis import router as analysis_router
 from .auth import verify_api_key
 from .config import get_settings
 from .exceptions import register_exception_handlers
@@ -20,3 +21,4 @@ app = FastAPI(**app_kwargs)
 register_exception_handlers(app)
 app.include_router(system_router)
 app.include_router(jobs_router, prefix="/api/v1", dependencies=[Depends(verify_api_key)])
+app.include_router(analysis_router, prefix="/api/v1", dependencies=[Depends(verify_api_key)])
