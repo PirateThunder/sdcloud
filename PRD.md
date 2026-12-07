@@ -6,7 +6,8 @@
 **Архитектурные ориентиры:** `../piratepress`, `../piratepitch`
 **Связанные планы:** [PRD-public-api.md](PRD-public-api.md) — публичный REST API, MCP,
 agent skill, API keys, квоты, OpenAPI, установка и критерии приёмки; MVP реализован и
-проверен локально, production rollout остаётся отдельным этапом.
+проверен локально и развёрнут; production smoke охватывает health, public REST/docs,
+  access policy и installer, без повторного LLM-запуска.
 
 ## 1. Контекст
 

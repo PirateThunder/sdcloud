@@ -17,7 +17,7 @@
   JSON/Python/Vensim/XMILE/CSV exports, AST facts и numerical equilibria. Отдельные
   OpenAPI/Scalar не содержат внутренних auth/gen-api endpoints; Caddy публикует на API-host
   только `/public/*`, `/health` и `/ready`. Идемпотентность сохраняется на срок жизни
-  операции, а не удаляется через 24 часа. Production rollout не выполнялся.
+  операции, а не удаляется через 24 часа. Production rollout выполнен на стенде.
 - **MCP, skill и installer**: добавлен Node 20+ MCP-сервер на официальном SDK 1.32.2,
   18 инструментов, ограниченное ожидание без повторного POST, progress и atomic exports
   без скрытой перезаписи. Источник skill — `skills/sdcloud-system-dynamics`; distribution
@@ -31,7 +31,10 @@
   Проверки: **350 core, 29 backend и 13 frontend tests**, 9 MCP/CLI/installer tests;
   Ruff, Biome, TypeScript, Next.js и Docker frontend builds зелёные. Alembic migration
   upgrade/downgrade/upgrade, production Compose/Caddy preflight на отдельном fixture env
-  прошли; production не изменялся.
+  прошли. Production обновлён до 0.7.0 после backup PostgreSQL; health/ready,
+  OpenAPI/docs, unauthorized 401, internal API 404 и доступность key management проверены.
+  Однострочник реально установил MCP и skill в чистый временный HOME. Новая платная
+  LLM-генерация и authenticated production LLM E2E в этом rollout не запускались.
 
 ## Unreleased — 2026-11-15
 

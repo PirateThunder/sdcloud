@@ -132,12 +132,12 @@ curl -sS https://api.sdcloudai.fun/public/v1/me \
 cd mcp && npm ci --ignore-scripts
 SDCLOUD_API_KEY=... npm run healthcheck
 
-# MCP + skill в $HOME (после публикации нового frontend):
+# MCP + skill в $HOME:
 curl -fsSL https://sdcloudai.fun/install.sh | bash
 ```
 
-Эти production URL ещё требуют rollout текущих локальных изменений. `@sdcloudai/mcp`
-не опубликован в npm; прямой доступ к внутреннему generation_core не предоставляется.
+Эти production URL опубликованы в 0.7.0. `@sdcloudai/mcp` не опубликован в npm;
+прямой доступ к внутреннему generation_core не предоставляется.
 Подробности — [MCP README](mcp/README.md) и [skill](skills/sdcloud-system-dynamics/SKILL.md).
 
 ## Быстрый старт
@@ -363,6 +363,8 @@ deploy/backup.sh
 Реальный VPS deployment, DNS/ACME и Beget SMTP-доставка выполнены. Публичный E2E
 подтвердил OTP/refresh/logout, беседу, генерацию, модель, exports и симуляцию; после
 verified-chat обновления также проверены AST/numerical responses и usage artifacts.
+В 0.7.0 дополнительно проверены public REST/OpenAPI/docs, access policy, key-management/login
+routes и однострочная установка MCP/skill в чистый HOME; новая LLM-генерация не запускалась.
 Это один демонстрационный стенд, а не нагрузочный или долговременный reliability-тест.
 
 ## Текущие ограничения

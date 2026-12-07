@@ -1,7 +1,7 @@
 # PRD — sdCloud Public API, MCP и Agent Skill
 
 **Дата:** 2026-12-07
-**Статус:** MVP реализован локально; production deploy и production E2E ещё не выполнялись; npm-пакет не опубликован
+**Статус:** MVP развёрнут на production; REST/OpenAPI/auth/allowlist и installer проверены на стенде без новой LLM-генерации; npm-пакет не опубликован
 **Архитектурные ориентиры:** `../piratepress`, `../piratepitch`
 **Продуктовый стенд:** `https://sdcloudai.fun`
 
@@ -664,7 +664,7 @@ responses в analytics не попадают. MCP не отправляет со
 | 0. Contract foundation | schemas, error envelope, public route registry, fixtures, snapshot tests | Реализовано локально |
 | 1. API keys + read API | key model/migration, UI, scopes, auth, `/me`, read models/versions/exports | Реализовано; миграция проверена на временной БД |
 | 2. Write API + analysis | generate/messages/generations, simulations, retry, facts/equilibria, quotas/idempotency | Полный REST lifecycle проходит fixture E2E |
-| 3. Public docs + production | filtered OpenAPI, Scalar, Caddy policy, `/developers`, public smoke | Код готов; production deploy/smoke не выполнялись |
+| 3. Public docs + production | filtered OpenAPI, Scalar, Caddy policy, `/developers`, public smoke | Развёрнуто; health/ready, OpenAPI/docs, 401/404 и installer проверены на production |
 | 4. MCP + skill + installer | tools, waiting/progress, file export, README, skill, distribution sync | Реализовано; mock MCP E2E и чистая установка проверены |
 | 5. Опциональные расширения | webhooks, SDK, batch, scenarios/sensitivity/calibration/import, signed large downloads | Только после реального спроса |
 
